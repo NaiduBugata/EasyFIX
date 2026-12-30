@@ -70,10 +70,15 @@ if config.ORIGINS:
 
 def digest(token):return hashlib.sha256(token.encode()).hexdigest()
 async def resolve_user_from_access(req:Request):
-    token=req.cookies.get('access','')
-    if not token:return None
-    try: payload=jwt.decode(token,secret,algorithms=['HS256'])
-    except jwt.InvalidTokenError:return None
+    payload=getattr(req.state,'live',None)
+    if payload:
+        if payload['until']<now():return None
+    else:
+        token=req.cookies.get('access','')
+        if not token:return None
+        # A ticket for live updates names its audience, so it is refused here.
+        try: payload=jwt.decode(token,secret,algorithms=['HS256'])
+        except jwt.InvalidTokenError:return None
     session=await db.sessions.find_one({'_id':payload.get('sid'),'user':payload.get('sub'),'until':{'$gt':now()}})
     if not session:return None
     req.state.sid,req.state.family=session['_id'],session.get('family') or session['_id']
@@ -1514,9 +1519,19 @@ async def state(u=me,location:str=''):
     await extras(result,u)
     return result
 
+@app.post('/api/live/ticket')
+async def live_ticket(req:Request,u=me):
+    """Opens the live connection when it has another address than the website, where the sign-in cookies are not sent."""
+    return {'ticket':jwt.encode(dict(sub=u['_id'],sid=req.state.sid,aud='live',exp=now()+45),secret,algorithm='HS256')}
+
 @app.websocket('/api/live')
 async def live(ws:WebSocket):
     if not config.same_origin(ws.headers.get('origin',''),ws.headers['host']):return await ws.close()
+    if ws.query_params.get('ticket'):
+        try:pass_=jwt.decode(ws.query_params['ticket'],secret,algorithms=['HS256'],audience='live')
+        except jwt.InvalidTokenError:return await ws.close()
+        # As long as an access cookie would last; the page then asks for a new ticket.
+        ws.state.live=dict(sub=pass_['sub'],sid=pass_['sid'],until=now()+900)
     try:await stream(ws,identify)
     except Exception:
         try:await ws.close()

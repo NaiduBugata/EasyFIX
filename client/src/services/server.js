@@ -5,5 +5,7 @@ const LIVE = (import.meta.env.VITE_WS_URL || API || location.origin).trim().repl
 
 export const apiUrl = (path) => API + "/api" + path;
 export const liveUrl = () => LIVE + "/api/live";
+/** The sign-in cookies stay with the website, so a live connection to another address needs a short-lived ticket. */
+export const liveElsewhere = new URL(LIVE).host !== location.host;
 /** The service worker sends one request by itself, so it is told the address when it differs. */
 export const workerFile = "/push.js" + (API ? "?api=" + encodeURIComponent(API) : "");

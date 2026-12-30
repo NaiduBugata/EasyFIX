@@ -1,23 +1,34 @@
 import { useEffect } from "react";
-import { liveUrl } from "../services/server";
+import { api } from "../services/api";
+import { liveElsewhere, liveUrl } from "../services/server";
 export function useLive(id, refresh) {
   useEffect(() => {
     if (!id) return;
     let socket,
       timer,
       done = false;
-    function connect() {
-      socket = new WebSocket(liveUrl());
+    const again = () => {
+      if (!done) timer = setTimeout(connect, 6000);
+    };
+    async function connect() {
+      let ticket = "";
+      if (liveElsewhere) {
+        try {
+          ticket = "?ticket=" + encodeURIComponent((await api.post("/live/ticket", {})).ticket);
+        } catch {
+          return again();
+        }
+        if (done) return;
+      }
+      socket = new WebSocket(liveUrl() + ticket);
       socket.onmessage = () => refresh();
-      socket.onclose = () => {
-        if (!done) timer = setTimeout(connect, 6000);
-      };
+      socket.onclose = again;
     }
     connect();
     return () => {
       done = true;
       clearTimeout(timer);
-      socket.close();
+      socket?.close();
     };
   }, [id]);
 }
