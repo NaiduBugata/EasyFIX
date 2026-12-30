@@ -7,7 +7,7 @@ export const SESSION = {
     const status = await api.get("/session");
     if (status?.authenticated && status?.needsRefresh) {
       try {
-        await api.post("/refresh");
+        await api.post("/refresh", {});
         return await api.get("/session");
       } catch (e) {
         if (!refused(e)) throw e;

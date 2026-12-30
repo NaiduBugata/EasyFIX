@@ -16,6 +16,7 @@ from app.services import merit,scheduling,checks,scope,pricing
 from app.modules.workspace import routes, extras, notify
 from app.services.allocation import allocate_verification_application, recover_unassigned_allocations
 from app.realtime.events import stream, local_scheduler
+from app.services import upkeep
 
 secret=config.JWT_SECRET
 if len(secret)<32:raise RuntimeError('Set JWT_SECRET')
@@ -233,8 +234,9 @@ async def ready(res:Response):
         checks['redis']=await asyncio.wait_for(bus.ping(),1)
         checks['dispatch']=bool(await bus.get('easyfix:tick:'+db.name))
     except Exception:pass
-    if not all(checks.values()):res.status_code=503
-    return checks
+    # In the testing mode the API is ready without Redis and the scheduler; they are still reported as absent.
+    if not (checks['mongo'] and config.BY_REQUESTS or all(checks.values())):res.status_code=503
+    return {**checks,'background':config.BACKGROUND}
 
 def regions():
     """Reference state, district and approximate centre for supported cities (server/database/seeds/regions.txt).
@@ -1395,6 +1397,7 @@ async def state(u=me,location:str=''):
     u={**u,'email':u.get('email',''),'username':u.get('username',''),'name':u.get('name',''),'phone':u.get('phone',''),'mustChange':bool(u.get('mustChange',False))}
     shown_user={**u,'role':scope.real_role(u)}
     if u.get('mustChange'):return {'user':shown_user}
+    if config.BY_REQUESTS:await upkeep.catch_up()
     result=dict(user=shown_user,time=now(),workers=[],jobs=[],offers=[])
     dispatch_cfg=await db.system_settings.find_one({'_id':'dispatch'})
     freshness=dispatch_cfg['fresh']
@@ -1522,11 +1525,13 @@ async def state(u=me,location:str=''):
 @app.post('/api/live/ticket')
 async def live_ticket(req:Request,u=me):
     """Opens the live connection when it has another address than the website, where the sign-in cookies are not sent."""
+    require(not config.BY_REQUESTS,503)
     return {'ticket':jwt.encode(dict(sub=u['_id'],sid=req.state.sid,aud='live',exp=now()+45),secret,algorithm='HS256')}
 
 @app.websocket('/api/live')
 async def live(ws:WebSocket):
-    if not config.same_origin(ws.headers.get('origin',''),ws.headers['host']):return await ws.close()
+    # A testing host without permanent processes cannot keep connections open; its pages ask for news themselves.
+    if config.BY_REQUESTS or not config.same_origin(ws.headers.get('origin',''),ws.headers['host']):return await ws.close()
     if ws.query_params.get('ticket'):
         try:pass_=jwt.decode(ws.query_params['ticket'],secret,algorithms=['HS256'],audience='live')
         except jwt.InvalidTokenError:return await ws.close()

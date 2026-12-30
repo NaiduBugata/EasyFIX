@@ -1,9 +1,19 @@
 import { useEffect } from "react";
 import { api } from "../services/api";
-import { liveElsewhere, liveUrl } from "../services/server";
+import { poll } from "../services/app";
+import { liveElsewhere, liveUrl, polling } from "../services/server";
 export function useLive(id, refresh) {
   useEffect(() => {
     if (!id) return;
+    if (polling) {
+      const ask = () => document.visibilityState === "visible" && poll();
+      const every = setInterval(ask, 6000);
+      document.addEventListener("visibilitychange", ask);
+      return () => {
+        clearInterval(every);
+        document.removeEventListener("visibilitychange", ask);
+      };
+    }
     let socket,
       timer,
       done = false;

@@ -1,10 +1,11 @@
 import asyncio
 import logging
 import os
+from app import config
 from app.services.engine import CHANNEL, bus, listeners, db, now, process_due
 
 async def local_scheduler():
-    if os.getenv('EASYFIX_MANUAL_TICK')=='1':return
+    if config.BY_REQUESTS or os.getenv('EASYFIX_MANUAL_TICK')=='1':return
     # When Redis or the dispatch consumer is offline, recover due work from MongoDB on this process.
     while True:
         try:

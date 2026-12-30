@@ -9,10 +9,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app import config
 from app.database.store import client, hasher, redis_url
 from app.modules import push
 from app.schemas.forms import Phone
-from app.services import figures, locations as L, pricing, regions as R, scope
+from app.services import figures, locations as L, pricing, regions as R, scope, upkeep as work
 from app.services.engine import bus, db, listeners, now, require, run, uid
 from app.services.places import plain
 
@@ -427,14 +428,21 @@ def routes(auth):
                 return int(value) if value else None
             except Exception:
                 return None
-        tick, upkeep = await last('tick-last'), await last('maintenance-last')
+        by_requests = config.BY_REQUESTS
+        tick, upkeep = (await work.last_pass('dispatch'), await work.last_pass('upkeep')) if by_requests else (await last('tick-last'), await last('maintenance-last'))
         # Beat starts a task every second and the Worker runs it, so a fresh result proves that both work.
-        fresh = bool(tick and tick >= stamp - 15)
-        replied = await asyncio.to_thread(_ping) if not fresh else True
-        checks.append(dict(name='Celery Worker', ok=bool(replied), lastOk=tick if fresh or not replied else stamp))
-        checks.append(dict(name='Celery Beat', ok=fresh, lastOk=tick, **({} if fresh else {'error': 'No scheduled task has finished in the last 15 seconds'})))
+        if by_requests:
+            absent = dict(ok=False, lastOk=None, error='Testing mode without background services: due work is done only while people use EasyFIX.')
+            checks = [dict(absent, name=c['name']) if c['name'] == 'Redis' and config.WITHOUT_REDIS else c for c in checks]
+            checks += [dict(absent, name='Celery Worker'), dict(absent, name='Celery Beat')]
+        else:
+            fresh = bool(tick and tick >= stamp - 15)
+            replied = await asyncio.to_thread(_ping) if not fresh else True
+            checks.append(dict(name='Celery Worker', ok=bool(replied), lastOk=tick if fresh or not replied else stamp))
+            checks.append(dict(name='Celery Beat', ok=fresh, lastOk=tick, **({} if fresh else {'error': 'No scheduled task has finished in the last 15 seconds'})))
         checks.insert(0, dict(name='FastAPI backend', ok=True, lastOk=stamp, since=_started))
-        checks.append(dict(name='Live updates', ok=True, lastOk=stamp, connections=len(listeners)))
+        checks.append(dict(absent, name='Live updates', error='Testing mode: pages ask for news every few seconds instead.') if by_requests
+                      else dict(name='Live updates', ok=True, lastOk=stamp, connections=len(listeners)))
         late = await db.service_requests.count_documents({'due': {'$lt': stamp - 60}})
         checks.append(dict(name='Scheduled bookings', ok=not late, lastOk=tick, late=late, upkeep=upkeep))
         fields = {'service': 1, 'serviceName': 1, 'area': 1, 'status': 1, 'created': 1, 'scheduled': 1, 'sched.failReason': 1}

@@ -1976,6 +1976,8 @@ export default {
   "Working": "పనిచేస్తోంది",
   "Last worked": "చివరిగా పనిచేసింది",
   "Not since the backend started": "బ్యాకెండ్ ప్రారంభమైనప్పటి నుండి లేదు",
+  "Testing mode without background services: due work is done only while people use EasyFIX.": "పరీక్షా విధానం, నేపథ్య సేవలు లేవు: ఎవరైనా EasyFIX వాడుతున్నప్పుడే గడువైన పనులు జరుగుతాయి.",
+  "Testing mode: pages ask for news every few seconds instead.": "పరీక్షా విధానం: ప్రతి కొన్ని సెకన్లకు పేజీలు స్వయంగా కొత్త సమాచారం అడుగుతాయి.",
   "Answered in {{n}} ms": "{{n}} ms లో స్పందించింది",
   "Running since": "అప్పటి నుండి నడుస్తోంది:",
   "{{n}} open connections": "{{n}} కనెక్షన్లు తెరిచి ఉన్నాయి",

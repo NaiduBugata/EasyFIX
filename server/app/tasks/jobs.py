@@ -6,11 +6,10 @@ import time
 from celery import Celery
 from celery.signals import beat_init,task_failure
 from app import config
-from app.services.engine import run
-from app.modules.workspace import notify
-from app.modules.push import clean,deliver
+from app.modules.push import deliver
 from app.database.store import uid
 from app.services.engine import db,now,redis_url,bus,process_due
+from app.services.upkeep import maintenance
 app=Celery('easyfix',broker=redis_url)
 # Own queue and key names, so no other project on the same Redis can take or send EasyFIX tasks.
 app.conf.task_default_queue='easyfix'
@@ -79,45 +78,11 @@ def remember(sender=None,exception=None,**kw):
         logging.exception('The failed task could not be recorded')
 
 
-async def maintenance():
+async def upkeep():
     stamp=now()
-    await db.sessions.delete_many({'until':{'$lte':stamp}})
-    await clean()
-    from app.services.allocation import recover_unassigned_allocations
-    await recover_unassigned_allocations(actor='celery-beat')
-    config=await db.system_settings.find_one({'_id':'dispatch'}) or {}
-    fresh=config.get('fresh',90)
-    await db.workers.update_many({'state':'online','seen':{'$lt':stamp-fresh}},
-                                 {'$set':{'state':'offline'}})
-    await db.workers.update_many({'state':'unavailable','pauseUntil':{'$gt':0,'$lte':stamp}},
-                                 {'$set':{'state':'offline','preferredState':'offline','unavailableNote':''},'$unset':{'pauseUntil':''}})
-    from app.services.performance import recalculate
-    async for snapshot in db.merit_scores.find({'at':{'$lt':stamp-86400}},{'_id':1}):
-        async def refresh(s):
-            key=snapshot['_id']
-            if await db.merit_scores.find_one({'_id':key,'at':{'$lt':stamp-86400}},session=s):
-                await recalculate(key,s)
-        await run(refresh)
+    await maintenance()
     await bus.set('easyfix:maintenance-last:'+db.name,str(stamp))
-    for flag,query in [
-        ('reminded',{'status':{'$in':['Scheduled','Confirmed']},'scheduled':{'$gt':stamp,'$lte':stamp+900}}),
-        ('overdue',{'status':{'$in':['Assigned','On the way']},'expected':{'$lt':stamp}})
-    ]:
-        query[flag]={'$ne':True}
-        async for job in db.service_requests.find(query,{'_id':1}):
-            async def send(s):
-                row=await db.service_requests.find_one_and_update(dict(query,_id=job['_id']),
-                        {'$set':{flag:True}},session=s)
-                if not row:return
-                if flag=='reminded':
-                    await notify(s,row['customer'],'Upcoming service within 15 minutes: '+(row.get('serviceName') or row['service']),category='booking',job=row['_id'])
-                    if row.get('worker'):
-                        await notify(s,row['worker'],'Upcoming assigned service within 15 minutes: '+(row.get('serviceName') or row['service']),category='booking',job=row['_id'])
-                else:
-                    for who in ('admin',row['customer'],row['worker']):
-                        await notify(s,who,'Arrival overdue: '+row['_id'],body=(row.get('serviceName') or row['service'])+', #'+row['_id'][-6:].upper(),category='booking',job=row['_id'])
-            await run(send)
 
 @app.task(name='easyfix.maintenance',acks_late=True,autoretry_for=(Exception,),retry_backoff=True,max_retries=3)
 def maintain():
-    loop.run_until_complete(maintenance())
+    loop.run_until_complete(upkeep())

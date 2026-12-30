@@ -6,7 +6,7 @@ COPY client/package.json client/package-lock.json ./
 RUN npm ci
 COPY client ./
 # These values become part of the public website. Never pass a secret here.
-ARG VITE_API_URL="" VITE_WS_URL="" VITE_MAP_PROVIDER="" VITE_GOOGLE_MAPS_API_KEY="" VITE_OSM_TILE_URL="" VITE_OSM_ATTRIBUTION="" VITE_SATELLITE_TILE_URL="" VITE_SATELLITE_ATTRIBUTION=""
+ARG VITE_API_URL="" VITE_WS_URL="" VITE_LIVE_UPDATES="" VITE_MAP_PROVIDER="" VITE_GOOGLE_MAPS_API_KEY="" VITE_OSM_TILE_URL="" VITE_OSM_ATTRIBUTION="" VITE_SATELLITE_TILE_URL="" VITE_SATELLITE_ATTRIBUTION=""
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine

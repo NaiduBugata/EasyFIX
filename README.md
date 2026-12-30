@@ -69,4 +69,4 @@ Run one backend process: the free address search allows one request a second for
 
 The server project needs the settings of `.env.production.example` for Production only, with `EASYFIX_ENV=production`, `EASYFIX_SCHEMA_READY=1` and `EASYFIX_FILES=mongodb`. The client project needs `VITE_MAX_REQUEST_BYTES=4400000`. After a change of collections or indexes, run `python -m app.database.store` with the production settings once.
 
-Vercel does not run Celery. The worker, the single scheduler and Redis run on another host from `deploy/server.Dockerfile`, with the same settings.
+Vercel does not run Celery. Until those services exist, `EASYFIX_BACKGROUND=requests` (server) and `VITE_LIVE_UPDATES=polling` (client) run EasyFIX in a testing mode: signed-in requests do due work and pages ask for news. Reminders, expiry and dispatch rounds then wait until somebody uses EasyFIX. Remove both settings and set `REDIS_URL` to leave it. The worker, the single scheduler and Redis run on another host from `deploy/server.Dockerfile`, with the same settings.

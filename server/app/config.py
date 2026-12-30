@@ -35,9 +35,13 @@ def redis_address():
     return urlunsplit(parts._replace(path=parts.path or '/0', query=urlencode({**query, 'ssl_cert_reqs': 'required'})))
 
 
-# Redis carries live updates between processes and the background tasks. EASYFIX_WITHOUT_REDIS=1 lets the API start before a
-# hosted Redis exists: it then uses the same fallbacks as during a Redis outage, and /api/ready keeps reporting the gap.
-WITHOUT_REDIS = os.getenv('EASYFIX_WITHOUT_REDIS') == '1' and not os.getenv('REDIS_URL', '').strip()
+# Who does the work that no person starts: "services" is Redis with Celery Worker and Beat. "requests" is a testing mode for hosts
+# without them: signed-in requests do due work in short passes (app/services/upkeep.py), pages ask for news themselves, and nothing
+# happens while nobody uses EasyFIX.
+BACKGROUND = os.getenv('EASYFIX_BACKGROUND', '').strip().lower() or 'services'
+BY_REQUESTS = BACKGROUND == 'requests'
+# Redis carries live updates between processes and the background tasks.
+WITHOUT_REDIS = BY_REQUESTS and not os.getenv('REDIS_URL', '').strip()
 REDIS_URL = 'redis://127.0.0.1:1/0' if WITHOUT_REDIS else redis_address()
 # A Redis on this computer answers at once. One elsewhere gets more time before EasyFIX goes on without it.
 REDIS_WAIT = .3 if urlsplit(REDIS_URL).hostname in LOCAL_HOSTS else 3
@@ -74,6 +78,8 @@ def wrong_settings():
         wrong.append('MONGODB_DATABASE needs the name of the production database, not a development or test one')
     if urlsplit(REDIS_URL).scheme not in ('redis', 'rediss'):
         wrong.append('REDIS_URL is missing')
+    if BACKGROUND not in ('services', 'requests'):
+        wrong.append('EASYFIX_BACKGROUND accepts services or requests')
     if FILES not in ('folder', 'mongodb'):
         wrong.append('EASYFIX_FILES accepts folder or mongodb')
     if FILES == 'folder' and not os.getenv('EASYFIX_STORAGE_DIR', '').strip():

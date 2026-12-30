@@ -15,6 +15,7 @@ listeners=set()
 
 async def signal_change():
     for event in listeners:event.set()
+    if config.WITHOUT_REDIS:return
     try:await asyncio.wait_for(bus.publish(CHANNEL,'sync'),config.REDIS_WAIT+.1)
     except Exception:pass
 def require(ok,code=409):
@@ -342,18 +343,19 @@ async def advance(key,u,data):
     require(await run(change) is not False,403)
 
 
-async def process_due():
-    """One scheduler pass: dispatch rounds that are due and availability reminders that are due.
+async def process_due(limit=0):
+    """One scheduler pass: dispatch rounds that are due, at most `limit` of them, and availability reminders that are due.
     A short Redis lock keeps the Celery tick and the API fallback loop from running a pass at the same time;
     without Redis the transactions' state checks still prevent duplicate rounds."""
     locked=False
     try:
+        if config.WITHOUT_REDIS:raise ConnectionError
         locked=bool(await bus.set('easyfix:due-lock:'+db.name,'1',nx=True,ex=20))
         if not locked:return
     except Exception:
         pass
     try:
-        async for j in db.service_requests.find({'due':{'$lte':now()}},{'_id':1}):
+        async for j in db.service_requests.find({'due':{'$lte':now()}},{'_id':1}).sort('due',1).limit(limit):
             await dispatch(j['_id'])
         await scheduling.tick(dispatch,run)
     finally:

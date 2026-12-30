@@ -48,7 +48,7 @@ api.interceptors.response.use(
       !NO_REFRESH_PATHS.has(path)
     ) {
       try {
-        rotating ??= refreshClient.post("/refresh").finally(() => {
+        rotating ??= refreshClient.post("/refresh", {}).finally(() => {
           rotating = null;
         });
         await rotating;

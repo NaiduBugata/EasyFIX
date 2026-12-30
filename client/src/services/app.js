@@ -22,6 +22,8 @@ export const refresh = () => {
   current = client.invalidateQueries({ refetchType: "active", predicate: (q) => !["session", "photo"].includes(q.queryKey[0]) }).finally(() => (current = null));
   return current;
 };
+/** The regular question for news: people, bookings and messages. The catalog keeps its own, slower rhythm. */
+export const poll = () => client.invalidateQueries({ refetchType: "active", predicate: (q) => !["session", "photo", "catalog", "public"].includes(q.queryKey[0]) }, { cancelRefetch: false });
 export const update = useUI.getState().update;
 
 export const PORTALS = ["super-admin", "admin", "agent", "worker", "customer"];
@@ -78,7 +80,7 @@ export async function send(path, data, done, onError, config) {
     const result = await api.post("/" + path, data, config);
     if (path === "login") {
       // The window was closed while the answer was on its way: nobody is signed in behind it.
-      if (config?.signal?.aborted) return await api.post("/logout").catch(() => {}), false;
+      if (config?.signal?.aborted) return await api.post("/logout", {}).catch(() => {}), false;
       leftByChoice = false;
       await client.cancelQueries();
       client.removeQueries({ queryKey: ["state"] });

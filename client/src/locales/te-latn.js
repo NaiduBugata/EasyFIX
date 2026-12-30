@@ -1954,6 +1954,8 @@ export default {
   "Working": "Pani chestondi",
   "Last worked": "Chivariga pani chesindi",
   "Not since the backend started": "Backend modalaina nundi ledu",
+  "Testing mode without background services: due work is done only while people use EasyFIX.": "Pariksha vidhanam, nepathya sevalu levu: evaraina EasyFIX vaadutunnappude gaduvaina panulu jarugutayi.",
+  "Testing mode: pages ask for news every few seconds instead.": "Pariksha vidhanam: prati konni secondlaku pageelu swayanga kotta samacharam adugutayi.",
   "Answered in {{n}} ms": "{{n}} ms lo javabu ichindi",
   "Running since": "Appati nundi nadustondi",
   "{{n}} open connections": "{{n}} open connections",
