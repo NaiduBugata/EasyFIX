@@ -1,0 +1,5 @@
+# Local cash accounting
+
+The visit fee plus labour, materials, tax and additional charges determine the quoted amount in INR. Cash requires worker and customer confirmation. Completion checks the stored payment and creates one invoice, commission and earnings entry per booking in a transaction. The commission rate is captured at booking. Amounts are also recorded in paise. The invoice endpoint requires a completed and paid booking and checks the requesting party.
+
+Administrators record a manual reference against completed earnings. An unresolved dispute or non-rejected refund blocks settlement. Recording a reference does not move funds. Approved refunds remain pending transfer. Before a reference is recorded, an administrator may append a signed adjustment with a reason to the booking. The settlement stores the sum of earnings and adjustments in paise. Negative net amounts, exact duplicate reasons with identical amounts and changes after settlement are rejected. The original invoice and earnings remain unchanged. External bank reconciliation is deferred.

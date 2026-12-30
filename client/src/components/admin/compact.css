@@ -1,0 +1,76 @@
+/* Admin and Super Admin: small summary cards and figures. Tables, forms, charts and details keep their size. */
+body:is([data-portal="admin"], [data-portal="super-admin"]) { --card-line: rgba(105, 65, 165, 0.16); }
+:root[data-theme="dark"] body:is([data-portal="admin"], [data-portal="super-admin"]) { --card-line: rgba(255, 255, 255, 0.13); }
+
+/* Cards: icon, name and status, one line, then the figures */
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-card-grid.ef-card-grid > :is(.ef-card, .adm-card) { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--card-line); border-radius: 10px; background: var(--sheet); box-shadow: none; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-card-grid.ef-card-grid > :is(.ef-card, .adm-card):hover { border-color: #cca3ff; box-shadow: 0 2px 6px rgba(36, 36, 56, 0.08); transform: none; }
+/* The second line runs below the badge and the actions stand at its end, so a long name has room */
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: start; gap: 0 6px; margin: 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) > div:has(> .ef-card-title) { display: contents; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) > :is(.ef-avatar, .ef-stat-icon) { grid-area: 1 / 1 / span 2; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) .ef-card-title { grid-area: 1 / 2; margin: 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) div:has(> .ef-card-title) > :not(.ef-card-title) { grid-area: 2 / 2 / auto / 4; min-width: 0; margin: 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) > :is(.ef-avatar, .ef-stat-icon) { width: 34px !important; height: 34px !important; font-size: 0.78rem !important; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-stat-icon { background: var(--ef-avatar-bg); color: var(--ef-avatar-fg); }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-title { font-size: 0.9rem; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) .ef-muted { font-size: 0.76rem; line-height: 1.35; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-head, .adm-head) > .ef-status { grid-area: 1 / 3 / auto / -1; justify-self: end; height: 22px; padding: 0 7px; font-size: 0.7rem; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-head > .ef-menu { grid-area: 2 / 4; margin: 0 -4px -8px 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-card-grid .ef-menu > .ef-icon-btn { width: 26px; min-width: 0; height: 26px; min-height: 0; padding: 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid :is(.ef-card-stats, .ef-card-meta, .adm-card > p) { margin: auto 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--card-line); border-radius: 0; background: none; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-meta + .ef-card-stats { margin-top: 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-meta { gap: 4px; font-size: 0.78rem; line-height: 1.35; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-stats { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 3px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; text-align: center; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-stats dd { margin: 0; font-size: 0.95rem; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-card-grid .ef-card-stats dt { font-size: 0.72rem; line-height: 1.3; white-space: normal; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .adm-card > p { font-size: 0.78rem; line-height: 1.35; }
+
+/* Telugu words are longer */
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal[lang="te"] .ef-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+
+/* Figures: the number above its name, both centred */
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-metrics { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-metrics .ef-metric { align-items: center; justify-content: center; gap: 1px; padding: 8px 10px; border: 1px solid var(--card-line); border-radius: 10px; text-align: center; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-metric-value { order: -1; font-size: 1.15rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-metric-label { font-size: 0.76rem; line-height: 1.3; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-metric-hint { font-size: 0.72rem; line-height: 1.3; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-stats { gap: 10px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-stats .ef-stat { align-items: center; justify-content: center; gap: 2px; min-height: 0; padding: 9px 12px; border-radius: 10px; text-align: center; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-stats .ef-stat-top { justify-content: center; flex-direction: row-reverse; gap: 6px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-stats .ef-stat-icon { width: auto; height: auto; background: none; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-stats .ef-stat > :last-child { width: 100%; min-width: 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ef-stats .ef-stat-value { font-size: 1.35rem; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-mini-grid { gap: 10px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-mini { flex-direction: column-reverse; align-items: center; justify-content: center; gap: 1px; min-height: 0; padding: 8px 10px; text-align: center; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-mini strong { font-size: 1.15rem; line-height: 1.3; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .alloc > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; text-align: center; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .portal .ag-count { min-height: 0; padding: 8px 12px; border-radius: 10px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ag-filters { gap: 10px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ag-count { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 1px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ag-count > svg { position: absolute; top: 9px; right: 10px; margin: 0; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ag-count strong { font-size: 1.25rem; }
+
+/* Groups of figures on the overviews */
+body:is([data-portal="admin"], [data-portal="super-admin"]) .fig-groups { gap: 12px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .fig-group.fig-group { gap: 8px; padding: 12px; border-color: var(--card-line); border-radius: 10px; background: var(--sheet); backdrop-filter: none; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .fig-group h2 { padding-bottom: 8px; border-bottom: 1px solid var(--card-line); font-size: 0.9rem; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .fig-group dl { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px 6px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .fig-group.fig-group dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0; border: 0; background: none; text-align: center; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .fig-group dd { margin: 0; font-size: 1rem; line-height: 1.3; }
+
+/* Categories and services with a picture */
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-cat-grid { gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-cat-card > .ef-cat-image { aspect-ratio: auto; height: 116px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .admin-portal article.ef-cat-card, body:is([data-portal="admin"], [data-portal="super-admin"]) .admin-portal.portal article.ef-cat-card { border-radius: 10px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-cat-card .ef-cat-body { gap: 6px; padding: 10px 12px 12px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-cat-card .ef-card-head { gap: 8px; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-cat-card :is(.ef-clamp, .ef-cat-line) { display: none; }
+body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-cat-card .ef-status { flex: none; }
+
+@media (max-width: 640px) {
+  body:is([data-portal="admin"], [data-portal="super-admin"]) .ef-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:is([data-portal="admin"], [data-portal="super-admin"]) .fig-group dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

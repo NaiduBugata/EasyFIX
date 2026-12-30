@@ -1,0 +1,8 @@
+# On a development computer: the run.py start, the tests and the location import.
+-r requirements.txt
+osmium
+playwright
+psutil
+pyarrow
+pytest
+shapely

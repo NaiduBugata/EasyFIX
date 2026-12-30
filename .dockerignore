@@ -1,0 +1,14 @@
+# Only what the two images need goes to the build.
+*
+!server/app
+!server/requirements.txt
+!server/constraints.txt
+!server/scripts/create_super_admin.py
+!server/database
+!deploy
+!client
+client/node_modules
+client/dist
+**/__pycache__
+**/.env*
+**/*.log

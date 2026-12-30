@@ -1,0 +1,138 @@
+"""Notification texts in Telugu written with English letters, for browser notifications.
+
+The same texts are used by the website (client/src/locales/te-latn.js). {{a}}, {{b}} and {{c}} stand for names and dates.
+"""
+import re
+
+TEXTS = {
+    "Job offer closed": "Pani offer mugisindi",
+    "Notifications are working on this device.": "Ee device lo notifications pani chestunnayi.",
+    "Your service request has been received": "Mee seva request andindi",
+    "We could not find an available service professional for your booking": "Mee booking ki andubatulo unna professional dorakaledu",
+    "A service professional has been assigned to your booking": "Mee booking ki professional ni ketayincharu",
+    "Your service professional is on the way": "Mee professional darilo unnaru",
+    "Your service professional has arrived": "Mee professional cherukunnaru",
+    "Your service quotation is ready for approval": "Mee seva quotation approval ki siddhanga undi",
+    "Your service is now in progress": "Mee seva ippudu jarugutondi",
+    "Your service payment is pending": "Mee seva payment pending lo undi",
+    "Your payment has been confirmed": "Mee payment nirdharana ayindi",
+    "Your EasyFIX service has been completed successfully": "Mee EasyFIX seva vijayavantanga poorthayindi",
+    "Your service invoice is available": "Mee seva invoice andubatulo undi",
+    "Your booking has been cancelled": "Mee booking cancel ayindi",
+    "We have received your scheduled service request": "Mee schedule seva request maaku andindi",
+    "We are currently finding an available service professional and will notify you as soon as your booking is confirmed": "Andubatulo unna professional ni vetukutunnamu. Mee booking khararu kagane meeku teliyajestamu",
+    "Your EasyFIX service has been confirmed for {{a}} at {{b}}": "Mee EasyFIX seva {{a}} na {{b}} ki khararu ayindi",
+    "{{a}} has been assigned to your booking": "Mee booking ki {{a}} ni ketayincharu",
+    "You have successfully accepted a scheduled service for {{a}} at {{b}}": "Meeru {{a}} na {{b}} ki schedule seva angeekarincharu",
+    "Please ensure your availability": "Dayachesi andubatulo undandi",
+    "Your scheduled EasyFIX service starts in one hour": "Mee schedule EasyFIX seva oka gantalo modalavutundi",
+    "Please confirm your availability": "Dayachesi mee andubatu nirdharinchandi",
+    "Your service professional has confirmed their availability": "Mee professional tama andubatu nirdharincharu",
+    "Your assigned service professional is unavailable": "Meeku ketayinchina professional andubatulo leru",
+    "We are arranging a replacement for your scheduled service. We apologize for the inconvenience": "Mee schedule sevaku marokarini erpatu chestunnamu. Asoukaryaniki kshaminchandi",
+    "A new service professional has been assigned": "Kotta professional ni ketayincharu",
+    "{{a}} will attend on {{b}} at {{c}}": "{{a}} {{b}} na {{c}} ki vastaru",
+    "We sincerely apologize": "Mammalni kshaminchandi",
+    "We were unable to find an available service professional for your scheduled booking. Please reschedule your service or try again later": "Mee schedule booking ki andubatulo unna professional dorakaledu. Dayachesi samayam marchandi leda taruvata malli prayatninchandi",
+    "You cancelled the scheduled service on {{a}} at {{b}}": "Meeru {{a}} na {{b}} schedule seva cancel chesaru",
+    "Reason recorded": "Karanam namodu ayindi",
+    "You did not confirm availability for the service on {{a}} at {{b}}, so it has been reassigned": "{{a}} na {{b}} sevaku meeru andubatu nirdharinchaledu, kabatti marokariki ketayincharu",
+    "The customer rescheduled the service on {{a}} at {{b}}; your assignment was released without penalty": "Customer {{a}} na {{b}} seva samayam marcharu; mee ketayimpu penalty lekunda release ayindi",
+    "Scheduled booking {{a}} could not be assigned": "Schedule booking {{a}} ketayinchaleka poyamu",
+    "{{a}}. Respond by {{b}}": "{{a}}. {{b}} lopu javabu ivvandi",
+    "Application assigned to agent {{a}}": "Application ni agent {{a}} ki ketayincharu",
+    "Unassigned worker application ({{a}})": "Ketayinchani worker application ({{a}})",
+    "New booking": "Kotta booking",
+    "New scheduled booking": "Kotta schedule booking",
+    "Waiting for a professional to accept": "Professional angeekaram kosam eduruchustunnamu",
+    "Booking not assigned": "Booking ketayinchaledu",
+    "Professional on the way": "Professional darilo unnaru",
+    "Professional arrived": "Professional cherukunnaru",
+    "Inspection started": "Tanikhi modalayindi",
+    "Quotation sent": "Quotation pampincharu",
+    "Service OTP verified": "Service OTP verify ayindi",
+    "Work in progress": "Pani jarugutondi",
+    "Additional work requested": "Adanapu pani adigaru",
+    "Payment pending": "Payment pending lo undi",
+    "Cash payment recorded": "Cash payment namodu ayindi",
+    "Payment confirmed": "Payment nirdharana ayindi",
+    "Booking completed": "Booking poorthayindi",
+    "Booking cancelled": "Booking cancel ayindi",
+    "New job offer": "Kotta pani offer",
+    "New scheduled job offer": "Kotta schedule pani offer",
+    "Job assigned to you": "Pani meeku ketayincharu",
+    "Quotation rejected": "Quotation reject ayindi",
+    "New review": "Kotta review",
+    "Application resubmitted": "Application malli submit ayindi",
+    "Application updated": "Application update ayindi",
+    "Worker updated application": "Worker application update chesaru",
+    "Edit correction requested": "Savarana adigaru",
+    "New worker application": "Kotta worker application",
+    "Worker application reassigned": "Worker application malli ketayincharu",
+    "Unassigned worker application": "Ketayinchani worker application",
+    "Application assigned to an agent": "Application ni agent ki ketayincharu",
+    "Verification update": "Verification update",
+    "Verification decision": "Verification nirnayam",
+    "Site visit scheduled": "Site visit schedule ayindi",
+    "Check application details": "Application vivaralu chudandi",
+    "Document needs correction": "Document ki savarana avasaram",
+    "Physical verification completed": "Physical verification poorthayindi",
+    "New skill request": "Kotta skill request",
+    "Skill request approved": "Skill request approve ayindi",
+    "Skill request rejected": "Skill request reject ayindi",
+    "Service area request": "Seva prantham request",
+    "Service areas updated": "Seva pranthalu update ayyayi",
+    "Locality assigned": "Prantham ketayincharu",
+    "Locality assignment removed": "Prantham ketayimpu teesivesaru",
+    "Coverage assigned": "Coverage ketayincharu",
+    "Refund requested": "Refund adigaru",
+    "Refund update": "Refund update",
+    "Dispute resolved": "Vivadam parishkarincharu",
+    "Dispute opened": "Vivadam open ayindi",
+    "New dispute": "Kotta vivadam",
+    "Settlement recorded": "Settlement namodu ayindi",
+    "Settlement adjustment recorded": "Settlement sardubatu namodu ayindi",
+    "Assignment withdrawn": "Ketayimpu venakki teesukunnaru",
+    "Worker concern": "Worker gurinchi andolana",
+    "Upcoming service within 15 minutes": "15 nimishallo seva modalavutundi",
+    "Upcoming assigned service within 15 minutes": "15 nimishallo meeku ketayinchina seva",
+    "Arrival overdue": "Cherukovadam alasyamaindi",
+    "Correction Required": "Savarana kavali",
+    "Document Verification": "Documents Verification",
+    "Finding a professional": "Professional ni vetukutunnamu",
+    "Professional assigned": "Professional ni ketayincharu",
+    "Quotation approved": "Quotation approve ayindi",
+    "Site visit cancelled": "Site visit cancel ayindi",
+    "This job offer is no longer available.": "Ee pani offer ippudu andubatulo ledu.",
+    "Approved": "Approve ayindi",
+    "Rejected": "Reject ayindi",
+    "Site visit cancelled": "Site visit cancel ayindi",
+    "Refrigerator repair": "Fridge repair",
+    "General maintenance": "Itara inti panulu",
+    "Fan Installation": "Fan Bigimpu",
+    "Light Installation": "Light Bigimpu",
+    "Door Repair": "Talupu Repair",
+    "Home Appliance Repair": "Inti Appliance Repair",
+    "Refrigerator Repair": "Fridge Repair",
+    "Deep Home Cleaning": "Purthi Inti Cleaning",
+    "Wall Painting": "Godala Painting",
+    "Wall Mounting": "Goda Bigimpu",
+}
+PATTERNS = [(re.compile('^' + re.sub(r'\\{\\{\w\\}\\}', '(.+?)', re.escape(k.rstrip('.'))) + '$'), v)
+            for k, v in sorted(TEXTS.items(), key=lambda x: -len(x[0])) if '{{' in k]
+
+
+def latin(text):
+    """The text in English letters; a text without an entry stays as it is."""
+    text = str(text or '')
+    bare = text[:-1] if text.endswith('.') else text
+    end = '.' if bare != text else ''
+    known = TEXTS.get(bare) or TEXTS.get(bare + '.')
+    if known:
+        return known.rstrip('.') + end
+    for pattern, value in PATTERNS:
+        found = pattern.match(bare)
+        if found:
+            return re.sub(r'{{(\w)}}', lambda m: latin(found.group(ord(m.group(1)) - 96)), value).rstrip('.') + end
+    first, mark, rest = text.partition(', ')
+    return TEXTS[first] + mark + rest if mark and first in TEXTS else text

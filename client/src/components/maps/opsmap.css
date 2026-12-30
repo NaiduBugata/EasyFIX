@@ -1,0 +1,412 @@
+/* Unified EasyFIX map styling using the approved EasyFIX colour palette. Map imagery is never tinted. */
+.ef-map-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ef-map-search {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ef-map-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #cca3ff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #242438;
+}
+
+.ef-map-search-input:focus {
+  outline: 2px solid #6941a5;
+  outline-offset: 1px;
+  border-color: #6941a5;
+}
+
+.ef-map-search-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #6941a5;
+  border: 1px solid #6941a5;
+  width: auto;
+}
+
+.ef-map-search-btn:hover:not(:disabled) {
+  background: #55348a;
+}
+
+.ef-map-search-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1100;
+  background: #ffffff;
+  border: 1px solid #cca3ff;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(36, 36, 56, 0.14);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ef-map-search-item {
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #242438;
+}
+
+.ef-map-search-item:hover {
+  background: #ebdaff;
+}
+
+.ef-map-search-credit {
+  padding: 4px 10px;
+  text-align: right;
+  font-size: 11px;
+  color: rgba(36, 36, 56, 0.65);
+}
+
+.ef-map {
+  position: relative;
+  height: var(--ef-map-h, 500px);
+  min-height: 260px;
+  border: 1px solid rgba(105, 65, 165, 0.24);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ebdaff;
+  isolation: isolate;
+}
+
+/* The map and, for a journey, its route panel: side by side where there is room, stacked where there is not. */
+.ef-map-stage[data-route] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ef-map-stage[data-route] > .ef-map {
+  flex: 3 1 420px;
+  min-width: 0;
+}
+
+.ef-map-stage[data-route] > .ef-route {
+  flex: 1 1 290px;
+  min-width: 0;
+  max-height: var(--ef-map-h, 500px);
+  overflow-y: auto;
+}
+
+.ef-map-stage[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  width: 100%;
+  height: 100dvh;
+  flex-wrap: nowrap;
+  gap: 0;
+  background: var(--ef-white);
+}
+
+.ef-map-stage[data-full] > .ef-map {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.ef-map-stage[data-full] > .ef-route {
+  max-height: none;
+  border-radius: 0;
+}
+
+.ef-map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ef-map-labels {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 8px;
+  font-size: 12px;
+  color: #242438;
+  border-left: 1px solid rgba(105, 65, 165, 0.2);
+}
+
+.ef-map-labels input {
+  width: auto;
+  padding: 0;
+}
+
+.ef-map-notice button {
+  width: auto;
+  padding: 0;
+  margin-left: 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  color: #6941a5;
+}
+
+.ef-map-empty {
+  position: absolute;
+  inset: auto 12px 50% 12px;
+  z-index: 450;
+  margin: 0 auto;
+  max-width: 360px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(105, 65, 165, 0.2);
+  text-align: center;
+  font-size: 12.5px;
+  color: #242438;
+  pointer-events: none;
+}
+
+.ef-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(36, 36, 56, 0.25);
+}
+
+.ef-dot[data-shape="pin"] {
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+
+.ef-map-card-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #242438;
+  background: transparent;
+  border: 0;
+}
+
+.ef-map-card-close:hover {
+  background: #ebdaff;
+}
+
+.ef-cluster {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 13px Inter, sans-serif;
+  color: #ffffff;
+  background: #6941a5;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 4px rgba(204, 163, 255, 0.65);
+}
+
+.ef-popup {
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #242438;
+  min-width: 150px;
+  max-width: 240px;
+  line-height: 1.4;
+}
+
+.ef-popup-title {
+  font-weight: 600;
+  font-size: 13px;
+  color: #242438;
+  margin-bottom: 2px;
+}
+
+.ef-popup-sub {
+  font-size: 12px;
+  color: rgba(36, 36, 56, 0.78);
+}
+
+.ef-popup-coords {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #6941a5;
+  font-weight: 500;
+}
+
+.ef-map-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #242438;
+}
+
+.ef-map-meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c9e6d9;
+  color: #242438;
+  font-weight: 600;
+}
+
+.ef-map-meta-info {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c5dcf5;
+  color: #242438;
+  font-weight: 500;
+}
+
+/* Override Leaflet popup chrome subtly with EasyFIX border */
+.ef-map .leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  border: 1px solid #cca3ff;
+  box-shadow: 0 4px 14px rgba(36, 36, 56, 0.16);
+}
+
+/* Street View: a photograph over the map, never tinted */
+.ef-street-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.ef-street-view:active {
+  cursor: grabbing;
+}
+
+/* The frame of every map: glass over the imagery, which itself is never tinted */
+.ef-map { --map-glass: rgba(255, 255, 255, 0.84); --map-line: rgba(255, 255, 255, 0.95); --map-ink: #242438; --map-accent: #6941a5; --map-hover: rgba(204, 163, 255, 0.34); container: ef-map / size; }
+:root[data-theme="dark"] .ef-map { --map-glass: rgba(36, 36, 56, 0.84); --map-line: rgba(204, 163, 255, 0.28); --map-ink: #ffffff; --map-accent: #cca3ff; --map-hover: rgba(204, 163, 255, 0.24); background: #2a2a40; }
+.ef-map :is(.ef-map-views, .ef-map-controls, .ef-map-legend, .ef-map-credit, .ef-map-notice, .ef-map-status, .ef-map-card) { border: 1px solid var(--map-line); background: var(--map-glass); color: var(--map-ink); box-shadow: 0 4px 14px rgba(36, 36, 56, 0.16); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
+.ef-map-canvas, .ef-street { animation: ef-map-in 0.35s ease both; }
+@keyframes ef-map-in { from { opacity: 0; } }
+
+.ef-map .ef-map-views { position: absolute; top: 10px; right: 10px; z-index: 500; display: flex; align-items: center; gap: 2px; max-width: calc(100% - 20px); padding: 3px; border-radius: 12px; }
+.ef-map-views > i { position: absolute; top: 0; left: 0; border-radius: 9px; background: #6941a5; transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.3s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.ef-map .ef-map-views button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 1 auto; min-width: 0; width: auto; height: 32px; min-height: 0; padding: 0 11px; border: 0; border-radius: 9px; background: none; color: var(--map-ink); font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: color 0.2s ease, background-color 0.2s ease; }
+.ef-map .ef-map-views button svg { flex: none; }
+.ef-map .ef-map-views button span { overflow: hidden; text-overflow: ellipsis; }
+.ef-map .ef-map-views button:hover:not([aria-checked="true"]) { background: var(--map-hover); }
+.ef-map .ef-map-views button[aria-checked="true"] { color: #ffffff; }
+
+.ef-map .ef-map-controls { position: absolute; top: 60px; right: 10px; z-index: 500; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; }
+.ef-map .ef-map-controls[hidden] { display: none; }
+.ef-map .ef-map-controls button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--map-accent); cursor: pointer; transition: background-color 0.2s ease; }
+.ef-map .ef-map-controls button + button { border-top: 1px solid rgba(105, 65, 165, 0.16); }
+.ef-map .ef-map-controls button:hover:not(:disabled) { background: var(--map-hover); }
+.ef-map .ef-map-controls button:disabled { opacity: 0.4; cursor: default; }
+.ef-map :is(.ef-map-views, .ef-map-controls) button:focus-visible { outline: 2px solid var(--map-accent); outline-offset: -2px; }
+
+.ef-map .ef-map-notice { position: absolute; top: 60px; left: 10px; right: 56px; z-index: 500; width: fit-content; max-width: 440px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; }
+.ef-map .ef-map-notice button { color: var(--map-accent); }
+
+.ef-map-foot { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 500; display: grid; gap: 8px; pointer-events: none; }
+.ef-map-foot > *, .ef-map-bar > * { pointer-events: auto; }
+.ef-map-foot > .ef-map-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; pointer-events: none; }
+.ef-map .ef-map-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; min-width: 0; margin: 0; padding: 5px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.5; list-style: none; }
+.ef-map-legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ef-map .ef-map-credit { max-width: min(100%, 400px); margin: 0 0 0 auto; padding: 2px 8px; border-radius: 8px; box-shadow: none; font-size: 10px; line-height: 1.5; text-align: right; }
+.ef-map-credit span { margin: 0 6px; }
+.ef-map .ef-map-credit a { color: inherit; font-weight: 500; text-decoration: none; }
+.ef-map .ef-map-credit a:hover, .ef-map .ef-map-credit a:focus-visible { color: var(--map-accent); text-decoration: underline; }
+.ef-map-credit a + a { margin-left: 6px; }
+.ef-map .ef-map-status { justify-self: center; max-width: calc(100% - 100px); padding: 5px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 500; text-align: center; }
+.ef-map .ef-map-card { position: absolute; left: 10px; top: 60px; z-index: 600; width: min(320px, calc(100% - 70px)); max-height: calc(100% - 110px); overflow: auto; padding: 14px 16px; border-radius: 13px; background: color-mix(in srgb, var(--map-glass), var(--ef-white) 60%); font-size: 13px; animation: ef-map-in 0.25s ease both; }
+
+.ef-street { position: absolute; inset: 0; z-index: 480; background: linear-gradient(140deg, #ebdaff, #f5f8fd 50%, #c5dcf5); }
+:root[data-theme="dark"] .ef-street { background: linear-gradient(140deg, #35294f, #2a2a40 50%, #2a3148); }
+.ef-street-view canvas { display: block; width: 100%; height: 100%; animation: ef-map-in 0.35s ease both; }
+.ef-street-view img { position: absolute; left: 50%; top: 50%; width: auto; min-width: 100%; max-width: none; height: auto; min-height: 100%; user-select: none; transition: opacity 0.35s ease; }
+.ef-street .ef-map-status { position: absolute; left: 50%; bottom: 50%; translate: -50% 50%; margin: 0; }
+.ef-street-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 56px 20px 16px; text-align: center; font-size: 13px; color: var(--map-ink); }
+.ef-street-empty > svg { color: var(--map-accent); }
+.ef-street-empty p { display: grid; gap: 2px; max-width: 420px; margin: 0; }
+.ef-street-empty b { font-size: 14px; font-weight: 600; }
+.ef-street-empty .ef-btn-row { justify-content: center; }
+
+/* The size of the map itself decides, because the same map stands in pages, windows and cards. */
+@container ef-map (max-width: 480px) {
+  .ef-map .ef-map-views { left: 10px; }
+  .ef-map .ef-map-views button { flex: 1 1 auto; padding: 0 6px; gap: 4px; font-size: 11.5px; }
+}
+@container ef-map (max-width: 380px) { .ef-map .ef-map-views button svg { display: none; } }
+@container ef-map (max-width: 640px) {
+  .ef-map .ef-map-card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55%; }
+}
+/* Beside the controls, not under them, where the map is small. */
+@container ef-map (max-width: 480px) or (max-height: 330px) {
+  .ef-map .ef-map-legend { max-width: calc(100% - 48px); }
+  .ef-map-foot > .ef-map-status { max-width: calc(100% - 96px); }
+}
+@container ef-map (max-height: 330px) {
+  .ef-map .ef-map-controls { top: 52px; }
+  .ef-map .ef-map-controls button { width: 32px; height: 32px; }
+  .ef-map .ef-map-controls button + button { border-top: 0; }
+}
+@media (max-width: 640px) {
+  .ef-map { height: min(var(--ef-map-h, 460px), 68vh); }
+  .ef-map-stage[data-route] > .ef-map { flex-basis: 100%; }
+  .ef-map-stage[data-route]:not([data-full]) > .ef-route { max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ef-map-canvas, .ef-street, .ef-street-view canvas, .ef-map .ef-map-card { animation: none; } .ef-map-views > i, .ef-street-view img { transition: none; } }
+
+/* Route summary, next turn and directions */
+.ef-route { display: flex; flex-direction: column; gap: 10px; }
+.ef-route-next { display: flex; align-items: flex-start; gap: 10px; font-size: 0.95rem; }
+.ef-route-next > svg { flex: none; color: #6941a5; }
+:root[data-theme="dark"] .ef-route-next > svg { color: #cca3ff; }
+.ef-route-next > div { display: flex; flex-direction: column; min-width: 0; }
+.ef-route-next span { font-size: 0.82rem; }
+.ef-route-others { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.82rem; }
+.ef-route summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .ef-map-stage[data-full][data-route] {
+    flex-direction: column;
+  }
+  .ef-map-stage[data-full][data-route] > .ef-map {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .ef-map-stage[data-full] > .ef-route {
+    flex: 0 1 auto;
+    max-height: 45dvh;
+  }
+}
+.ef-route .ef-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ef-route[data-nav] > .ef-route-next { order: -1; }

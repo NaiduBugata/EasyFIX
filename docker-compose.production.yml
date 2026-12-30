@@ -1,0 +1,66 @@
+# The complete application for a Linux host, with MongoDB and Redis hosted elsewhere:
+#   docker compose --env-file .env.production -f docker-compose.production.yml up -d --build
+# On a platform without Compose, run the same four processes from the same two images.
+name: easyfix-production
+x-backend: &backend
+  image: easyfix-backend
+  env_file: .env.production
+  environment: &settings
+    EASYFIX_ENV: production
+    EASYFIX_STORAGE_DIR: /data
+  volumes: ["storage:/data"]
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+services:
+  # Adds missing collections, indexes and catalog entries, then ends. It never removes anything.
+  prepare:
+    <<: *backend
+    build: { context: ., dockerfile: deploy/server.Dockerfile }
+    command: python -m app.database.store
+    restart: "no"
+  api:
+    <<: *backend
+    environment:
+      <<: *settings
+      EASYFIX_SCHEMA_READY: "1"
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+    depends_on: { prepare: { condition: service_completed_successfully } }
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+  worker:
+    <<: *backend
+    # One task at a time: the tasks share one database connection.
+    command: celery -A app.tasks.jobs:app worker -P solo -n easyfix@%h -l warning
+    depends_on: { prepare: { condition: service_completed_successfully } }
+    stop_grace_period: 30s
+  # Exactly one scheduler. If a second one starts by mistake or during an update, it waits.
+  beat:
+    <<: *backend
+    command: celery -A app.tasks.jobs:app beat -s /tmp/easyfix-schedule --pidfile= -l warning
+    depends_on: { prepare: { condition: service_completed_successfully } }
+    deploy: { replicas: 1 }
+  web:
+    build:
+      context: .
+      dockerfile: deploy/client.Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_MAP_PROVIDER: ${VITE_MAP_PROVIDER:-osm}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_OSM_TILE_URL: ${VITE_OSM_TILE_URL:-}
+        VITE_SATELLITE_TILE_URL: ${VITE_SATELLITE_TILE_URL:-}
+    image: easyfix-web
+    environment: { BACKEND_URL: "http://api:8000" }
+    # HTTPS ends at the host's load balancer or reverse proxy, which passes requests to this port.
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+volumes:
+  storage:

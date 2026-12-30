@@ -1,0 +1,14 @@
+# What the backend needs to run. constraints.txt holds the exact version of everything below it.
+-c constraints.txt
+argon2-cffi
+celery[redis]
+fastapi
+httpx
+pillow
+PyJWT
+pymongo
+python-dotenv
+pywebpush
+redis
+reportlab
+uvicorn[standard]

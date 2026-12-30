@@ -1,0 +1,31 @@
+/* Agent portal: every section is an outer card with small boxes inside it */
+body:is([data-portal="agent"], [data-portal="super-admin"]) { --tile: rgba(255, 255, 255, 0.74); --tile-line: rgba(105, 65, 165, 0.13); }
+:root[data-theme="dark"] body:is([data-portal="agent"], [data-portal="super-admin"]) { --tile: rgba(255, 255, 255, 0.055); --tile-line: rgba(255, 255, 255, 0.1); }
+
+/* Outer cards */
+body:is([data-portal="agent"], [data-portal="super-admin"]) :is(.portal, .ef-dialog) .ef-panel:not(.worker-panel, .ef-panel .ef-panel), body:is([data-portal="agent"], [data-portal="super-admin"]) .acc-card { padding: 14px; border: 1px solid var(--tile-line); border-radius: 16px; background: linear-gradient(140deg, #efe3ff, #f6f3fd 55%, #e9f1fb); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-dialog .ef-panel:nth-child(3n + 2):not(.ef-panel .ef-panel), body:is([data-portal="agent"], [data-portal="super-admin"]) .acc-card[data-tone="steel"] { background: linear-gradient(140deg, #dbe9f9, #f3f7fd 60%, #f1eafd); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-dialog .ef-panel:nth-child(3n):not(.ef-panel .ef-panel), body:is([data-portal="agent"], [data-portal="super-admin"]) .acc-card[data-tone="sage"] { background: linear-gradient(140deg, #dcefe5, #f3faf6 60%, #eaf2fb); }
+:root[data-theme="dark"] body:is([data-portal="agent"], [data-portal="super-admin"]) :is(.portal, .ef-dialog) .ef-panel:not(.worker-panel, .ef-panel .ef-panel), :root[data-theme="dark"] body:is([data-portal="agent"], [data-portal="super-admin"]) .acc-card { background: linear-gradient(140deg, rgba(204, 163, 255, 0.1), rgba(197, 220, 245, 0.05)); }
+
+/* Information boxes: they fill each row, and long text takes a row of its own */
+body:is([data-portal="agent"], [data-portal="super-admin"]) :is(.ef-fields, .acc-facts) { --per: calc(50% - 5px); display: flex; flex-wrap: wrap; gap: 10px; }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-fields[data-columns="1"] { --per: 100%; }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-fields:is([data-columns="3"], [data-columns="4"]) { --per: calc(33.33% - 7px); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .info-tile { flex: 1 1 max(132px, var(--per)); min-width: 0; max-width: 100%; padding: 12px 14px; border: 1px solid var(--tile-line); border-radius: 10px; background: var(--tile); box-shadow: 0 1px 2px rgba(36, 36, 56, 0.04); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .info-tile[data-wide] { flex-basis: 100%; }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .info-tile dt { margin: 0 0 3px; font-size: 0.74rem; font-weight: 500; color: var(--ef-muted); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .info-tile dd { margin: 0; font-size: 0.88rem; font-weight: 500; line-height: 1.4; color: var(--ef-ink); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .info-tile dd[data-missing] { color: var(--ef-muted); }
+
+/* The same box for list rows, settings, short notes and history entries */
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-panel .ef-list { gap: 10px; }
+body:is([data-portal="agent"], [data-portal="super-admin"]) :is(.ef-panel .ef-list-item, .acc-row, .ef-panel > p.ef-muted, .ef-panel > .ef-empty) { padding: 12px 14px; border: 1px solid var(--tile-line); border-radius: 10px; background: var(--tile); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .acc-row + .acc-row { margin-top: 10px; }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-panel :is(.ef-table-card, .ef-fold) { border-color: var(--tile-line); border-radius: 10px; background: var(--tile); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .aw-chips li { border-radius: 10px; }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-timeline { gap: 10px; padding: 0; }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-timeline li { padding: 10px 14px; border: 1px solid var(--tile-line); border-radius: 10px; background: var(--tile); }
+body:is([data-portal="agent"], [data-portal="super-admin"]) .ef-timeline li::before { display: none; }
+
+/* Notifications: one outer card for each day */

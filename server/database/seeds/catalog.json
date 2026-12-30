@@ -1,0 +1,236 @@
+{
+ "categories": [
+  {
+   "id": "Plumbing",
+   "description": "Taps, pipes, toilets and leaks",
+   "teDescription": "కుళాయిలు, పైపులు, టాయిలెట్లు మరియు లీకేజీలు",
+   "alt": "A kitchen tap",
+   "photo": "Wikimedia Commons, CC0 or public domain"
+  },
+  {
+   "id": "Electrical",
+   "description": "Fans, lights, switches and wiring",
+   "teDescription": "ఫ్యాన్లు, లైట్లు, స్విచ్‌లు మరియు వైరింగ్",
+   "alt": "A light bulb",
+   "photo": "Wikimedia Commons, CC0 or public domain"
+  },
+  {
+   "id": "Carpentry",
+   "description": "Doors, hinges and wooden furniture",
+   "teDescription": "తలుపులు, కీలు మరియు చెక్క ఫర్నిచర్",
+   "alt": "A hammer",
+   "photo": "Wikimedia Commons, CC0 or public domain"
+  },
+  {
+   "id": "Appliance repair",
+   "description": "Repair of home appliances",
+   "teDescription": "గృహోపకరణాల మరమ్మతు",
+   "alt": "A microwave oven",
+   "photo": "https://www.pexels.com/photo/4686822/"
+  },
+  {
+   "id": "Washing machine repair",
+   "description": "Washing machines that do not spin, drain or start",
+   "teDescription": "తిరగని, నీరు పోని లేదా ప్రారంభం కాని వాషింగ్ మెషిన్లు",
+   "alt": "A washing machine",
+   "photo": "Wikimedia Commons, CC0 or public domain"
+  },
+  {
+   "id": "Refrigerator repair",
+   "description": "Cooling problems, noise and leaks",
+   "teDescription": "చల్లదనం సమస్యలు, శబ్దం మరియు లీకేజీ",
+   "alt": "A refrigerator",
+   "photo": "https://www.pexels.com/photo/8186517/"
+  },
+  {
+   "id": "AC repair",
+   "description": "Cooling, leaks and AC faults",
+   "teDescription": "చల్లదనం, లీకేజీ మరియు ఏసీ లోపాలు",
+   "alt": "A wall-mounted air conditioner",
+   "photo": "https://www.pexels.com/photo/38788452/"
+  },
+  {
+   "id": "Cleaning",
+   "description": "Home and room cleaning",
+   "teDescription": "ఇల్లు మరియు గదుల శుభ్రత",
+   "alt": "A spray bottle and a sponge",
+   "photo": "https://www.pexels.com/photo/28576627/"
+  },
+  {
+   "id": "Painting",
+   "description": "Wall painting and touch-ups",
+   "teDescription": "గోడల పెయింటింగ్ మరియు టచ్-అప్",
+   "alt": "A paint roller and brushes",
+   "photo": "https://www.pexels.com/photo/5799017/"
+  },
+  {
+   "id": "General maintenance",
+   "description": "Mounting, fixing and small home jobs",
+   "teDescription": "బిగింపు మరియు చిన్న ఇంటి పనులు",
+   "alt": "A spanner and a measuring tape",
+   "photo": "Wikimedia Commons, CC0 or public domain"
+  }
+ ],
+ "services": [
+  {
+   "id": "tap-repair",
+   "category": "Plumbing",
+   "name": "Tap Repair",
+   "te": "కుళాయి మరమ్మతు",
+   "description": "Repair of a leaking, stiff or broken bathroom tap.",
+   "teDescription": "లీకవుతున్న, గట్టిగా ఉన్న లేదా విరిగిన బాత్రూమ్ కుళాయి మరమ్మతు.",
+   "alt": "Plumber tightening a bathroom tap with a spanner",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "pipe-leakage-repair",
+   "category": "Plumbing",
+   "name": "Pipe Leakage Repair",
+   "te": "పైపు లీకేజీ మరమ్మతు",
+   "description": "Finding and repairing leaks in water and drain pipes.",
+   "teDescription": "నీటి మరియు డ్రైనేజీ పైపుల లీకేజీని గుర్తించి మరమ్మతు చేయడం.",
+   "alt": "Plumber repairing a leaking pipe under a sink",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "kitchen-tap-repair",
+   "category": "Plumbing",
+   "name": "Kitchen Tap Repair",
+   "te": "వంటగది కుళాయి మరమ్మతు",
+   "description": "Repair of kitchen sink taps and mixers.",
+   "teDescription": "వంటగది సింక్ కుళాయిలు మరియు మిక్సర్ల మరమ్మతు.",
+   "alt": "Plumber repairing a kitchen sink tap",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "toilet-repair",
+   "category": "Plumbing",
+   "name": "Toilet Repair",
+   "te": "టాయిలెట్ మరమ్మతు",
+   "description": "Repair of flush, tank and seat problems.",
+   "teDescription": "ఫ్లష్, ట్యాంక్ మరియు సీటు సమస్యల మరమ్మతు.",
+   "alt": "Plumber repairing a toilet in a bathroom",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "fan-installation",
+   "category": "Electrical",
+   "name": "Fan Installation",
+   "te": "ఫ్యాన్ అమరిక",
+   "description": "Fitting a new ceiling fan at an existing point.",
+   "teDescription": "ఉన్న పాయింట్ వద్ద కొత్త సీలింగ్ ఫ్యాన్ అమర్చడం.",
+   "alt": "Electrician installing a ceiling fan",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "fan-repair",
+   "category": "Electrical",
+   "name": "Fan Repair",
+   "te": "ఫ్యాన్ మరమ్మతు",
+   "description": "Repair of slow, noisy or stopped ceiling fans.",
+   "teDescription": "నెమ్మదిగా తిరిగే, శబ్దం చేసే లేదా ఆగిపోయిన సీలింగ్ ఫ్యాన్ల మరమ్మతు.",
+   "alt": "Electrician repairing a white ceiling fan",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "light-installation",
+   "category": "Electrical",
+   "name": "Light Installation",
+   "te": "లైట్ అమరిక",
+   "description": "Fitting or replacing ceiling and wall lights.",
+   "teDescription": "సీలింగ్ మరియు గోడ లైట్లను అమర్చడం లేదా మార్చడం.",
+   "alt": "Electrician fitting a ceiling light",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "switchboard-repair",
+   "category": "Electrical",
+   "name": "Switchboard Repair",
+   "te": "స్విచ్‌బోర్డ్ మరమ్మతు",
+   "description": "Repair of switches, sockets and distribution boards.",
+   "teDescription": "స్విచ్‌లు, సాకెట్లు మరియు డిస్ట్రిబ్యూషన్ బోర్డుల మరమ్మతు.",
+   "alt": "Electrician repairing a switchboard on a wall",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "door-repair",
+   "category": "Carpentry",
+   "name": "Door Repair",
+   "te": "తలుపు మరమ్మతు",
+   "description": "Repair of door hinges, frames and alignment.",
+   "teDescription": "తలుపు కీలు, ఫ్రేమ్ మరియు అమరిక మరమ్మతు.",
+   "alt": "Carpenter fixing a hinge to a wooden door frame",
+   "photo": "https://www.pexels.com/photo/crop-person-screwing-door-hinge-5691502/"
+  },
+  {
+   "id": "appliance-repair",
+   "category": "Appliance repair",
+   "name": "Home Appliance Repair",
+   "te": "గృహోపకరణాల మరమ్మతు",
+   "description": "Inspection and repair of home appliances that do not work.",
+   "teDescription": "పని చేయని గృహోపకరణాల తనిఖీ మరియు మరమ్మతు.",
+   "alt": "Technician repairing a home appliance",
+   "photo": "https://www.pexels.com/photo/repair-technician-working-on-appliance-38190070/"
+  },
+  {
+   "id": "washing-machine-repair",
+   "category": "Washing machine repair",
+   "name": "Washing Machine Repair",
+   "te": "వాషింగ్ మెషిన్ మరమ్మతు",
+   "description": "Repair of machines that do not start, spin or drain.",
+   "teDescription": "ప్రారంభం కాని, తిరగని లేదా నీరు పోని మెషిన్ల మరమ్మతు.",
+   "alt": "Technician repairing a washing machine",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "refrigerator-repair",
+   "category": "Refrigerator repair",
+   "name": "Refrigerator Repair",
+   "te": "రిఫ్రిజిరేటర్ మరమ్మతు",
+   "description": "Repair of poor cooling, noise and water leaks.",
+   "teDescription": "తక్కువ చల్లదనం, శబ్దం మరియు నీటి లీకేజీ మరమ్మతు.",
+   "alt": "Technician repairing a refrigerator in a kitchen",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "ac-repair",
+   "category": "AC repair",
+   "name": "AC Repair",
+   "te": "ఏసీ మరమ్మతు",
+   "description": "Repair of poor cooling, leaks and other AC faults.",
+   "teDescription": "తక్కువ చల్లదనం, లీకేజీ మరియు ఇతర ఏసీ లోపాల మరమ్మతు.",
+   "alt": "Technician repairing a wall-mounted air conditioner",
+   "photo": "Supplied by EasyFIX"
+  },
+  {
+   "id": "deep-home-cleaning",
+   "category": "Cleaning",
+   "name": "Deep Home Cleaning",
+   "te": "ఇంటి పూర్తి శుభ్రత",
+   "description": "Thorough cleaning of rooms and floors.",
+   "teDescription": "గదులు మరియు నేలలను పూర్తిగా శుభ్రం చేయడం.",
+   "alt": "Cleaner mopping the floor of a bright room",
+   "photo": "https://www.pexels.com/photo/woman-mopping-clean-modern-home-interior-36729566/"
+  },
+  {
+   "id": "wall-painting",
+   "category": "Painting",
+   "name": "Wall Painting",
+   "te": "గోడ పెయింటింగ్",
+   "description": "Painting and touch-up of interior walls.",
+   "teDescription": "ఇంటి లోపలి గోడలకు పెయింటింగ్ మరియు టచ్-అప్.",
+   "alt": "Painter rolling white paint on a wall",
+   "photo": "https://www.pexels.com/photo/man-painting-a-wall-7218001/"
+  },
+  {
+   "id": "wall-mounting",
+   "category": "General maintenance",
+   "name": "Wall Mounting",
+   "te": "గోడకు బిగింపు",
+   "description": "Drilling and mounting of shelves, frames and brackets.",
+   "teDescription": "షెల్ఫ్‌లు, ఫ్రేమ్‌లు మరియు బ్రాకెట్‌ల కోసం డ్రిల్లింగ్ మరియు బిగింపు.",
+   "alt": "Person drilling into a wall",
+   "photo": "https://www.pexels.com/photo/person-drilling-a-hole-on-wall-7218101/"
+  }
+ ]
+}

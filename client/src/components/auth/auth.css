@@ -1,0 +1,183 @@
+/* Signed-out pages, built from the shared EasyFIX tokens. */
+.ef-auth { min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 0 16px 32px; }
+.ef-auth-top { position: static; width: 100%; max-width: 920px; background: none; border: 0; padding: 0; min-height: 60px; flex-wrap: nowrap; }
+.ef-auth-card { width: 100%; max-width: 440px; margin: auto 0; display: flex; flex-direction: column; gap: 16px; }
+.ef-auth-card[data-size="medium"] { max-width: 760px; margin: 0; }
+.ef-auth-card[data-size="wide"] { max-width: 920px; margin: 0; }
+.admin-portal-layer .ef-auth-card { padding: 24px; }
+.ef-auth-head { display: flex; align-items: center; gap: 12px; }
+.ef-auth-head .ef-stat-icon { width: 42px; height: 42px; background: var(--ef-avatar-bg); color: var(--ef-avatar-fg); }
+.ef-auth-head h1 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
+.ef-auth-head p { font-size: 0.82rem; }
+.ef-auth-foot { font-size: 0.85rem; text-align: center; color: var(--ef-muted); padding-top: 14px; border-top: 1px solid var(--ef-line); }
+.ef-auth-foot a { color: var(--ef-purple); font-weight: 600; }
+:root[data-theme="dark"] .ef-auth-foot a { color: var(--ef-lavender); }
+.ef-auth-help { font-size: 0.82rem; }
+.ef-auth-help p { margin-top: 6px; color: var(--ef-muted); }
+.ef-auth-part { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--ef-line); }
+.ef-auth-part h2 { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.ef-auth-part h2 svg { color: var(--ef-purple); }
+:root[data-theme="dark"] .ef-auth-part h2 svg { color: var(--ef-lavender); }
+.ef-auth-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ef-auth-location { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; min-width: 0; }
+.ef-auth-hint { display: flex; align-items: center; justify-content: center; min-height: 200px; padding: 16px; text-align: center; font-size: 0.82rem; color: var(--ef-muted); border: 1px dashed var(--ef-line-strong); border-radius: 10px; background: var(--ef-tint); }
+.ef-field-box { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ef-field-box[data-invalid] input, .ef-field-box[data-invalid] select { border-color: var(--ef-danger); }
+.ef-field-box small, .ef-auth small { font-size: 0.76rem; }
+.ef-auth .ef-check { align-items: flex-start; font-size: 0.82rem; font-weight: 400; }
+.ef-auth .ef-check input, .ef-wizard .ef-check input { flex: none; margin-top: 2px; }
+
+/* Registration steps */
+.ef-wizard { scroll-margin-top: 12px; }
+.ef-wizard > section { display: flex; flex-direction: column; gap: 14px; }
+.ef-wizard > section[hidden] { display: none; }
+.ef-stepper { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; list-style: none; padding: 0; margin: 0; }
+.ef-stepper li { min-width: 0; }
+.ef-stepper button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border-radius: 8px; font-size: 0.76rem; font-weight: 500; color: var(--ef-muted); border-top: 3px solid var(--ef-line-strong); opacity: 1; }
+.ef-stepper-no { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ef-tint); font-weight: 700; }
+.ef-stepper-name { text-align: center; line-height: 1.25; }
+.ef-stepper [data-state="current"] button { border-top-color: var(--ef-purple); color: var(--ef-ink); font-weight: 600; background: var(--ef-tint); }
+.ef-stepper [data-state="current"] .ef-stepper-no { background: var(--ef-purple); color: #ffffff; }
+.ef-stepper [data-state="done"] button { border-top-color: var(--ef-success); color: var(--ef-ink); }
+.ef-stepper [data-state="done"] .ef-stepper-no { background: var(--ef-success-bg); color: var(--ef-success); }
+.ef-stepper-now { display: none; font-size: 0.85rem; }
+.ef-choice-grid { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ef-choice { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--ef-line); border-radius: 8px; font-size: 0.82rem; }
+.ef-choice:has(input:checked) { border-color: var(--ef-purple); background: var(--ef-tint); }
+.ef-choice input { flex: none; }
+.ef-review-part { border: 1px solid var(--ef-line); border-radius: 10px; padding: 12px 14px; }
+.ef-review-part-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ef-wizard-actions { padding-top: 14px; border-top: 1px solid var(--ef-line); }
+
+/* Document cards */
+.ef-upload-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ef-upload[data-invalid] { border-color: var(--ef-danger); }
+.ef-upload small { font-size: 0.76rem; }
+.ef-upload-file { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: 8px; background: var(--ef-surface-subtle); }
+.ef-upload-file > svg { flex: none; color: var(--ef-purple); }
+:root[data-theme="dark"] .ef-upload-file > svg { color: var(--ef-lavender); }
+.ef-doc .ef-upload-file img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; flex: none; }
+.ef-upload-name { flex: 1; min-width: 0; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ef-upload-name small { display: block; }
+.ef-upload-pick { margin-top: auto; }
+
+@media (max-width: 860px) { .ef-upload-grid, .ef-choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .ef-auth-location { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .ef-upload-grid, .ef-choice-grid { grid-template-columns: minmax(0, 1fr); }
+  .ef-stepper-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ef-stepper-now { display: block; }
+  .admin-portal-layer .ef-auth-card { padding: 18px 16px; }
+  .ef-wizard-actions .ef-btn { flex: 1; }
+}
+
+/* The hidden file inputs keep their one-pixel size, so they cannot widen the page on a phone. */
+.ef-upload { position: relative; }
+.ef-auth input.sr-only { width: 1px; min-width: 0; min-height: 0; height: 1px; padding: 0; border: 0; }
+
+/* The Customer's sign-in window: glass over the page it was opened from. */
+.admin-portal-layer[data-window="auth"] .ef-backdrop { background: rgba(36, 36, 56, 0.2); backdrop-filter: none; animation: ef-fade 0.18s ease; transition: opacity 0.3s ease; }
+.ef-dialog[data-size="auth"] {
+  width: min(440px, calc(100vw - 24px)); max-height: min(720px, calc(100dvh - 24px)); border-radius: 18px;
+  background: color-mix(in srgb, var(--ef-white) 90%, transparent); border: 1px solid rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(18px) saturate(1.25); -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: 0 24px 60px rgba(36, 36, 56, 0.28); animation: ef-rise 0.2s ease; transition: opacity 0.3s ease, translate 0.3s ease;
+}
+:root[data-theme="dark"] .ef-dialog[data-size="auth"] { border-color: rgba(204, 163, 255, 0.3); }
+.admin-portal-layer[data-leaving] .ef-backdrop, .admin-portal-layer[data-leaving] .ef-dialog { opacity: 0; }
+.admin-portal-layer[data-leaving] .ef-dialog { translate: 0 8px; }
+.admin-portal-layer[data-leaving], .admin-portal-layer[data-leaving] * { pointer-events: none !important; }
+.ef-dialog[data-size="auth"] .ef-dialog-head { background: none; border-bottom: 0; padding: 18px 20px 4px; align-items: center; }
+.ef-dialog[data-size="auth"] .ef-dialog-body { padding: 4px 20px 20px; }
+.ef-glass-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ef-glass-head p { font-size: 0.8rem; font-weight: 600; color: var(--ef-purple); }
+:root[data-theme="dark"] .ef-glass-head p, :root[data-theme="dark"] .ef-glass .ef-link { color: var(--ef-lavender); }
+.ef-glass-head h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; color: var(--ef-ink); }
+.ef-glass { --ef-muted: color-mix(in srgb, var(--ef-ink) 88%, transparent); display: flex; flex-direction: column; gap: 12px; }
+.ef-glass form { padding: 0; border: 0; background: none; box-shadow: none; }
+.ef-glass form > * { margin: 0; }
+.ef-glass-text { font-size: 0.88rem; color: var(--ef-muted); }
+.ef-glass .ef-btn { height: 44px; font-size: 0.92rem; }
+.ef-glass .ef-btn-sm { height: 32px; }
+.ef-glass input:not([type="checkbox"]), .ef-glass select { min-height: 44px; }
+.ef-glass :is(input:not([type="checkbox"]), select, textarea):not(:focus, [aria-invalid="true"]) { border-color: color-mix(in srgb, var(--ef-ink) 38%, transparent); }
+.ef-glass ::placeholder { color: color-mix(in srgb, var(--ef-ink) 66%, transparent); opacity: 1; }
+.ef-glass .ef-link { width: auto; padding: 4px 0; border: 0; background: none; font-weight: 600; }
+.ef-glass-forgot { align-self: flex-end; font-size: 0.84rem; }
+.ef-glass-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 0.88rem; }
+.ef-glass-or { display: flex; align-items: center; gap: 12px; font-size: 0.8rem; color: var(--ef-muted); }
+.ef-glass-or::before, .ef-glass-or::after { content: ""; flex: 1; height: 1px; background: var(--ef-line-strong); }
+.ef-glass .ef-auth-location, .ef-glass .ef-fields { grid-template-columns: minmax(0, 1fr); }
+.ef-glass .ef-form-grid { gap: 12px; }
+.ef-glass .ef-form-actions .ef-btn { width: 100%; }
+.ef-glass .ef-check { align-items: flex-start; flex-wrap: nowrap; font-size: 0.82rem; font-weight: 400; }
+.ef-glass .ef-check input { flex: none; margin-top: 2px; }
+@media (max-width: 640px) { .ef-glass .ef-form-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 641px) { .ef-glass .ef-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@supports not (backdrop-filter: blur(1px)) { .ef-dialog[data-size="auth"] { background: var(--ef-white); } }
+@media (prefers-reduced-motion: reduce) { .ef-dialog[data-size="auth"], .admin-portal-layer[data-window="auth"] .ef-backdrop { animation: none; transition: none; } }
+@keyframes ef-fade { from { opacity: 0; } }
+@keyframes ef-rise { from { opacity: 0; translate: 0 10px; } }
+.ef-dialog[data-size="auth"] .ef-dialog-body { background: none; }
+@media (max-width: 640px) { .admin-portal-layer .ef-dialog[data-size="auth"] { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); height: auto; border-radius: 18px; } }
+
+/* Registering takes more room than signing in: wider, two columns, and its button always in view. */
+@media (min-width: 641px) { .ef-dialog[data-size="auth"]:has([data-view="register"]) { width: clamp(440px, 54vw, 720px); } }
+.ef-dialog[data-size="auth"]:has([data-view="register"]) { max-height: 90dvh; }
+.ef-dialog[data-turning] .ef-dialog-body { overflow: hidden; }
+.ef-glass .ef-auth-part { gap: 10px; }
+.ef-glass-send { position: sticky; bottom: -20px; z-index: 2; margin: 0 -20px -20px !important; padding: 12px 20px 14px; display: grid; gap: 6px; border-top: 1px solid var(--ef-line); background: var(--ef-white); }
+.ef-glass-send .ef-auth-foot { margin: 0; padding: 0; border: 0; text-align: center; }
+.ef-loc-compact { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; }
+.ef-loc-compact > :not(input, select) { grid-column: 1 / -1; }
+.ef-loc-compact > input[type="search"] { grid-column: 1 / -1; }
+.ef-loc-chosen { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--ef-line-strong); border-radius: 10px; background: color-mix(in srgb, var(--ef-white) 70%, transparent); }
+.ef-loc-chosen > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.ef-loc-chosen dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 14px; margin: 0; }
+.ef-loc-chosen dt { font-size: 0.76rem; color: var(--ef-muted); }
+.ef-loc-chosen dd { margin: 0; font-size: 0.88rem; font-weight: 600; overflow-wrap: anywhere; }
+
+/* On the landing page the panel stands to the right of the opening, which moves aside for it. */
+@media (min-width: 900px) {
+  .admin-portal-layer[data-scene="split"] .ef-backdrop { background: none; }
+  .admin-portal-layer[data-scene="split"] .ef-dialog {
+    left: auto; right: clamp(28px, 5vw, 96px); top: calc(50% + 32px); transform: translateY(-50%); transform-origin: right center;
+    max-height: min(720px, calc(100dvh - 110px));
+    background: rgba(250, 246, 255, 0.9); border-color: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(20px) saturate(1.5) brightness(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5) brightness(1.5);
+    box-shadow: 0 28px 70px rgba(36, 36, 56, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    animation: ef-slide 0.8s cubic-bezier(0.32, 0.72, 0, 1); transition: opacity 0.34s ease, translate 0.38s cubic-bezier(0.4, 0, 0.7, 0.4), scale 0.38s cubic-bezier(0.4, 0, 0.7, 0.4);
+  }
+  .admin-portal-layer[data-scene="split"] .ef-dialog:has([data-view="register"]) { max-height: min(90dvh, calc(100dvh - 88px)); }
+  .admin-portal-layer[data-scene="split"][data-leaving] .ef-dialog { translate: 110px 0; scale: 0.96; }
+  :root[data-theme="dark"] .admin-portal-layer[data-scene="split"] .ef-dialog { background: rgba(36, 36, 56, 0.9); border-color: rgba(204, 163, 255, 0.36); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 28px 70px rgba(0, 0, 0, 0.4); }
+}
+/* Headings, fields and sections follow one another by a moment. */
+.admin-portal-layer[data-scene="split"] :is(.ef-glass-head, .ef-glass > :not(form), .ef-glass form > *) { animation: ef-lift 0.55s cubic-bezier(0.32, 0.72, 0, 1) backwards; animation-delay: 0.12s; }
+.admin-portal-layer[data-scene="split"] .ef-glass form > :nth-child(2) { animation-delay: 0.19s; }
+.admin-portal-layer[data-scene="split"] .ef-glass form > :nth-child(3) { animation-delay: 0.26s; }
+.admin-portal-layer[data-scene="split"] :is(.ef-glass form > :nth-child(n + 4), .ef-glass > form ~ *) { animation-delay: 0.33s; }
+.admin-portal-layer[data-scene="split"] .ef-glass > form ~ * ~ * { animation-delay: 0.4s; }
+.admin-portal-layer[data-scene="split"] .ef-glass [role="alert"] { animation-delay: 0s; }
+@keyframes ef-slide { from { opacity: 0; translate: 110px 0; scale: 0.96; } }
+@keyframes ef-lift { from { opacity: 0; translate: 0 14px; } }
+@supports not (backdrop-filter: blur(1px)) { .admin-portal-layer[data-scene="split"] .ef-dialog { background: var(--ef-white); } }
+@media (prefers-reduced-motion: reduce) { .admin-portal-layer[data-scene="split"] :is(.ef-dialog, .ef-glass-head, .ef-glass *) { animation: none; transition: none; } }
+
+/* The other portals sign in on the same panel. A Worker registers in it, step by step. */
+.ef-glass-head { flex: 1; }
+.ef-glass-text .ef-link { display: inline; padding: 0; font-size: inherit; }
+.ef-glass input.sr-only { width: 1px; min-width: 0; min-height: 0; height: 1px; padding: 0; border: 0; }
+.ef-glass :is(.ef-upload-grid, .ef-choice-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ef-glass .ef-wizard .ef-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ef-glass .ef-wizard { display: flex; flex-direction: column; gap: 14px; }
+.ef-glass .ef-wizard-actions { position: sticky; bottom: -20px; z-index: 5; margin: auto -20px -20px; padding: 12px 20px 14px; background: var(--ef-white); }
+.ef-glass .ef-wizard-actions .ef-btn { width: auto; flex: 1; }
+@media (min-width: 900px) {
+  .admin-portal-layer[data-scene="split"] .ef-dialog:has(.ef-wizard) { height: min(90dvh, calc(100dvh - 88px)); }
+  .ef-dialog[data-size="auth"] .ef-dialog-body:has(.ef-wizard) { flex: 1 1 auto; }
+  .ef-glass:has(.ef-wizard) { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ef-glass:has(.ef-wizard) .ef-wizard { flex: 1; }
+}
+@media (max-width: 560px) { .ef-glass :is(.ef-upload-grid, .ef-choice-grid), .ef-glass .ef-wizard .ef-fields { grid-template-columns: minmax(0, 1fr); } }
+.ef-glass .ef-glass-home { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: center; font-size: 0.84rem; }

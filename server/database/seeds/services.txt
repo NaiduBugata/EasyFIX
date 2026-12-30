@@ -1,0 +1,10 @@
+Plumbing|Leaking tap|ప్లంబింగ్
+Electrical|Power outage|ఎలక్ట్రికల్
+Carpentry|Broken door|వడ్రంగి
+Appliance repair|Appliance won't start|గృహోపకరణాలు
+Washing machine repair|Drum won't spin|వాషింగ్ మెషిన్
+Refrigerator repair|Poor cooling|రిఫ్రిజిరేటర్
+AC repair|AC leaking|ఏసీ మరమ్మతు
+Cleaning|Deep cleaning|శుభ్రపరచడం
+Painting|Peeling paint|పెయింటింగ్
+General maintenance|Wall mounting|సాధారణ నిర్వహణ

@@ -1,0 +1,9 @@
+Guntur|Andhra Pradesh|Guntur|16.3067|80.4365
+Tenali|Andhra Pradesh|Guntur|16.2430|80.6400
+Mangalagiri|Andhra Pradesh|Guntur|16.4307|80.5525
+Ponnur|Andhra Pradesh|Guntur|16.0710|80.5520
+Narasaraopet|Andhra Pradesh|Palnadu|16.2350|80.0480
+Vijayawada|Andhra Pradesh|NTR|16.5062|80.6480
+Visakhapatnam|Andhra Pradesh|Visakhapatnam|17.6868|83.2185
+Hyderabad|Telangana|Hyderabad|17.3850|78.4867
+Secunderabad|Telangana|Hyderabad|17.4399|78.4983

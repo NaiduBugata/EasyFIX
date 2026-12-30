@@ -1,0 +1,496 @@
+@import "tailwindcss";
+/* EasyFIX design tokens, shared by all four portals. */
+@theme {
+  --color-primary: #6941a5;
+  --color-ink: #242438;
+  --color-mist: #f3eaff;
+  --color-lavender: #cca3ff;
+  --color-sidebar: #ebdaff;
+  --color-steel: #c5dcf5;
+  --color-sage: #c9e6d9;
+}
+:root {
+  --ef-sidebar: #ebdaff;
+  --ef-lavender: #cca3ff;
+  --ef-purple: #6941a5;
+  --ef-purple-dark: #55348a;
+  --ef-ink: #242438;
+  --ef-steel: #c5dcf5;
+  --ef-sage: #c9e6d9;
+  --ef-white: #ffffff;
+  --ef-muted: rgba(36, 36, 56, 0.66);
+  --ef-line: rgba(105, 65, 165, 0.14);
+  --ef-line-strong: rgba(105, 65, 165, 0.26);
+  --ef-tint: #f7f0ff;
+  --ef-success: #1f7a4d;
+  --ef-success-bg: #e8f5ee;
+  --ef-warning: #8a4b06;
+  --ef-warning-bg: #fff4e0;
+  --ef-danger: #b42318;
+  --ef-danger-bg: #fdecea;
+  --ef-info: #1d5fa8;
+  --ef-info-bg: #e8f1fb;
+  --ef-app-bg: linear-gradient(160deg, #ffffff 0%, #fbf7ff 45%, #f4ebff 100%);
+  --ef-surface-elevated: #ffffff;
+  --ef-surface-subtle: #faf6ff;
+  --ef-control-bg: #ffffff;
+  --ef-avatar-bg: #ebdaff;
+  --ef-avatar-fg: #6941a5;
+}
+/* Dark theme derived directly from EasyFIX's existing Midnight Slate (#242438), Royal Purple (#6941a5) & Lavender (#cca3ff). */
+:root[data-theme="dark"] {
+  --ef-sidebar: #1e1e30;
+  --ef-purple: #6941a5;
+  --ef-purple-dark: #7d52bd;
+  --ef-ink: #f5f1fc;
+  --ef-white: #242438;
+  --ef-surface-elevated: #2b2b42;
+  --ef-surface-subtle: #1c1c2c;
+  --ef-control-bg: #1b1b2b;
+  --ef-muted: rgba(235, 218, 255, 0.72);
+  --ef-line: rgba(204, 163, 255, 0.18);
+  --ef-line-strong: rgba(204, 163, 255, 0.34);
+  --ef-tint: rgba(204, 163, 255, 0.14);
+  --ef-success: #7bd4a8;
+  --ef-success-bg: rgba(31, 122, 77, 0.24);
+  --ef-warning: #f5c378;
+  --ef-warning-bg: rgba(138, 75, 6, 0.26);
+  --ef-danger: #f98e86;
+  --ef-danger-bg: rgba(180, 35, 24, 0.26);
+  --ef-info: #8ec1f8;
+  --ef-info-bg: rgba(29, 95, 168, 0.26);
+  --ef-app-bg: linear-gradient(160deg, #181826 0%, #1e1e30 50%, #242438 100%);
+  --ef-avatar-bg: #6941a5;
+  --ef-avatar-fg: #ffffff;
+  color-scheme: dark;
+}
+body {
+  @apply text-ink text-sm;
+  color: var(--ef-ink);
+  background: var(--ef-app-bg) fixed;
+  min-height: 100vh;
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+button,
+a,
+select {
+  cursor: pointer;
+}
+input,
+select,
+textarea {
+  background: var(--ef-control-bg);
+  border: 1px solid var(--ef-line-strong);
+  color: var(--ef-ink);
+  @apply rounded-lg p-3 min-w-0 w-full;
+}
+article,
+form,
+.panel {
+  background: var(--ef-white);
+  border: 1px solid var(--ef-line);
+  @apply rounded-xl p-5 space-y-4;
+  box-shadow: 0 1px 3px #24243808;
+  overflow-wrap: anywhere;
+}
+h1 {
+  @apply text-2xl font-bold tracking-tight;
+}
+h2 {
+  @apply text-lg font-semibold;
+}
+small {
+  @apply text-xs font-medium;
+  color: var(--ef-muted);
+}
+nav a {
+  @apply flex gap-3 items-center p-3 rounded-lg font-medium;
+}
+nav a:hover {
+  background: var(--ef-tint);
+}
+nav a svg {
+  color: var(--ef-purple);
+}
+:root[data-theme="dark"] nav a svg {
+  color: var(--ef-lavender);
+}
+nav a.active {
+  background: var(--ef-surface-elevated);
+  color: var(--ef-ink);
+  @apply font-semibold;
+  box-shadow: inset 3px 0 0 var(--ef-purple);
+}
+:root[data-theme="dark"] nav a.active {
+  box-shadow: inset 3px 0 0 var(--ef-lavender);
+}
+header {
+  background: var(--ef-white);
+  border-bottom: 1px solid var(--ef-line);
+  @apply sticky top-0 flex items-center gap-3 px-5 min-h-16 z-30 flex-wrap;
+}
+:root[data-theme="dark"] aside.bg-sidebar {
+  background: var(--ef-sidebar);
+  border-color: var(--ef-line);
+}
+:root[data-theme="dark"] .bg-white {
+  background-color: var(--ef-white);
+}
+:root[data-theme="dark"] .bg-mist {
+  background-color: var(--ef-tint);
+}
+:root[data-theme="dark"] .text-ink {
+  color: var(--ef-ink);
+}
+:root[data-theme="dark"] .text-primary {
+  color: var(--ef-lavender);
+}
+:root[data-theme="dark"] .ef-map-canvas {
+  filter: none;
+}
+:focus-visible {
+  outline: 2px solid #6941a5;
+  outline-offset: 2px;
+}
+.gridCards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+th,
+td {
+  border-bottom: 1px solid var(--ef-line);
+  @apply px-3 py-3 align-middle;
+}
+th {
+  color: var(--ef-muted);
+  background: var(--ef-surface-subtle);
+  @apply text-xs uppercase text-left;
+}
+td {
+  min-width: 110px;
+}
+td form {
+  min-width: 190px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ef-purple);
+}
+:root[data-theme="dark"] summary {
+  color: var(--ef-lavender);
+}
+main,
+section,
+article,
+form {
+  min-width: 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+nav a {
+  padding: 0.6rem 0.75rem;
+}
+
+/* ---------- Shared Header Profile Dropdown (all 4 portals) ---------- */
+.ef-profile-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.ef-avatar-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  padding: 0;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  transition: border-color 0.15s ease;
+}
+.ef-avatar-trigger:hover,
+.ef-avatar-trigger[aria-expanded="true"] {
+  border-color: var(--ef-lavender);
+}
+.ef-avatar-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ef-avatar-bg);
+  color: var(--ef-avatar-fg);
+  font-weight: 700;
+  font-size: 0.78rem;
+  overflow: hidden;
+  flex: none;
+}
+.ef-avatar-circle.ef-avatar-lg {
+  width: 40px;
+  height: 40px;
+  font-size: 0.88rem;
+}
+.ef-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ef-account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 90;
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  background: var(--ef-surface-elevated);
+  border: 1px solid var(--ef-line-strong);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(36, 36, 56, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ef-account-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 10px;
+  min-width: 0;
+}
+.ef-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.ef-account-meta b {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ef-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ef-account-role {
+  font-size: 0.75rem;
+  color: var(--ef-purple);
+  font-weight: 500;
+}
+:root[data-theme="dark"] .ef-account-role {
+  color: var(--ef-lavender);
+}
+.ef-account-email {
+  font-size: 0.72rem;
+  color: var(--ef-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+.ef-dropdown-divider {
+  height: 1px;
+  background: var(--ef-line);
+  margin: 4px 6px;
+}
+.ef-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ef-ink);
+  background: transparent;
+  border: 0;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+.ef-dropdown-item svg {
+  color: var(--ef-purple);
+  flex: none;
+}
+:root[data-theme="dark"] .ef-dropdown-item svg {
+  color: var(--ef-lavender);
+}
+.ef-dropdown-item:hover,
+.ef-dropdown-item:focus-visible {
+  background: var(--ef-tint);
+  outline: none;
+}
+.ef-dropdown-chevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+  opacity: 0.7;
+}
+.ef-dropdown-chevron.is-open {
+  transform: rotate(180deg);
+}
+.ef-dropdown-sub {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px 6px 34px;
+}
+.ef-sub-pill {
+  flex: 1 1 0;
+  width: auto;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--ef-surface-subtle);
+  color: var(--ef-ink);
+  border: 1px solid var(--ef-line);
+  text-align: center;
+}
+.ef-sub-pill:hover {
+  background: var(--ef-tint);
+}
+.ef-sub-pill.is-active {
+  background: var(--ef-purple);
+  color: #ffffff;
+  border-color: var(--ef-purple);
+}
+.ef-dropdown-danger {
+  color: var(--ef-danger);
+}
+.ef-dropdown-danger svg {
+  color: var(--ef-danger) !important;
+}
+.ef-dropdown-danger:hover,
+.ef-dropdown-danger:focus-visible {
+  background: var(--ef-danger-bg);
+}
+
+/* ---------- Shared Reorganized Profile Page (all 4 portals) ---------- */
+.ef-profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 1120px;
+}
+.ef-profile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.ef-profile-photo {
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid var(--ef-line-strong);
+  flex: none;
+}
+.ef-profile-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: start;
+}
+.ef-profile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .ef-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.ef-inline-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ef-inline-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ef-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ef-pref-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ef-ink);
+}
+.ef-pref-divider {
+  height: 1px;
+  background: var(--ef-line);
+  margin: 14px 0;
+}
+.ef-segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--ef-surface-subtle);
+  border: 1px solid var(--ef-line);
+  border-radius: 9px;
+}
+.ef-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ef-ink);
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+.ef-seg-btn:hover {
+  background: var(--ef-tint);
+}
+.ef-seg-btn.is-active {
+  background: var(--ef-purple);
+  color: #ffffff;
+}
+.ef-security-summary {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ef-surface-subtle);
+  border: 1px solid var(--ef-line);
+}
+.ef-files-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 540px) {
+  header {
+    padding: 0.5rem;
+    gap: 0.45rem;
+  }
+  article,
+  form {
+    padding: 1rem;
+  }
+}
+
+/* A page that fills the window may rise into place without making the window scroll. */
+.page-whole { overflow: clip; }
