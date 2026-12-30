@@ -56,6 +56,7 @@ import AuthPage, { AuthFrame, AuthHead } from "./components/auth/AuthPage";
 import WorkerRegister from "./components/auth/WorkerRegister";
 import { SESSION } from "./services/session";
 import { useLive } from "./hooks/live";
+import { polling } from "./services/server";
 import { useUI } from "./stores/ui";
 import { usePreferencesSync } from "./stores/preferences";
 import PageTransition from "./components/PageTransition";
@@ -985,7 +986,8 @@ export default function PortalApp({ inside = false }) {
     queryKey: ["state"],
     queryFn: () => readState(api),
     enabled: isAuthenticated,
-    refetchInterval: (q) => (isAuthenticated && (q.state.data || q.state.status === "error") ? 5000 : false),
+    // A testing server without permanent processes has a limited allowance: there only a worker, whose offers last seconds, asks this often.
+    refetchInterval: (q) => (isAuthenticated && (q.state.data || q.state.status === "error") ? (polling && q.state.status !== "error" && q.state.data?.user.role !== "worker" ? false : 5000) : false),
     staleTime: 2000,
     refetchOnWindowFocus: (q) => (isAuthenticated && q.state.data ? "always" : false),
   });

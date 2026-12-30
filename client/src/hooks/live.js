@@ -7,7 +7,7 @@ export function useLive(id, refresh) {
     if (!id) return;
     if (polling) {
       const ask = () => document.visibilityState === "visible" && poll();
-      const every = setInterval(ask, 6000);
+      const every = setInterval(ask, 10000);
       document.addEventListener("visibilitychange", ask);
       return () => {
         clearInterval(every);
