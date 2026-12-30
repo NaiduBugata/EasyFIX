@@ -3,7 +3,7 @@
 FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 EASYFIX_ENV=production EASYFIX_STORAGE_DIR=/data
 WORKDIR /srv/easyfix/server
-COPY server/requirements.txt server/constraints.txt ./
+COPY server/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY server/database ./database
 COPY server/app ./app
