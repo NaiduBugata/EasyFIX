@@ -259,22 +259,28 @@ def main():
                 cp.goto('http://127.0.0.1:5193/customer/Bookings')
                 cp.locator('.ef-booking-who').first.wait_for()
 
-                # Navigate to Addresses -> add new manual address -> reload & verify persistence
+                # Navigate to Addresses -> add new manual address via shared AddressDialog -> reload & verify persistence
                 cp.goto('http://127.0.0.1:5193/customer/Addresses')
-                cp.locator('[name="houseNo"]').first.fill('99A')
-                cp.locator('[name="street"]').first.fill('Lakshmipuram')
-                cp.locator('[name="pinCode"]').first.fill('522007')
-                cp.locator('[name="address"]').first.fill('99A Lakshmipuram Main')
-                cp.get_by_role('button', name='Save address', exact=True).click()
-                cp.get_by_text('99A Lakshmipuram Main', exact=False).wait_for()
+                cp.get_by_role('button', name='Add Address').click()
+                ad = cp.get_by_role('dialog')
+                ad.locator('[name="areaSearch"]').fill('Brodipet')
+                ad.locator('.ef-addr-loc-list button', has_text='Brodipet').first.click()
+                ad.locator('[name="houseNo"]').fill('99A')
+                ad.locator('[name="street"]').fill('Lakshmipuram')
+                ad.locator('[name="pinCode"]').fill('522007')
+                ad.get_by_role('button', name='Save Address', exact=True).click()
+                ad.wait_for(state='hidden')
+                cp.get_by_text('99A', exact=False).wait_for()
                 cp.reload()
-                cp.get_by_text('99A Lakshmipuram Main', exact=False).wait_for()
+                cp.get_by_text('99A', exact=False).wait_for()
 
-                # Raise an Issue using saved address without coordinates!
+                # Select active address when multiple addresses prompt opens, and raise an Issue using manual address without coordinates!
+                if cp.get_by_role('dialog', name='Select Service Location').count():
+                    cp.get_by_role('dialog', name='Select Service Location').locator('button.ef-addr-select-item', has_text='99A').click()
                 cp.goto('http://127.0.0.1:5193/customer/Services')
                 open_booking(cp, 'Tap Repair', 'Brodipet')
-                cp.locator('.ef-place-choice label', has_text='99A Lakshmipuram Main').click()
-                mark_service(cp)
+                assert cp.locator('.leaflet-container').count() == 0
+                cp.locator('.ef-place-choice label', has_text='99A').click()
                 cp.locator('[name="text"]').fill('Browser manual-address leak test')
                 cp.locator('[name="instructions"]').fill('Call on arrival')
                 cp.get_by_role('button', name='Book service', exact=True).click()

@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { CalendarCheck, Download, FileText, History, LayoutGrid, MapPin, Paperclip, Receipt, Scale, Send, Star, UserPlus, UserRound, Users, Wallet, Wrench } from "lucide-react";
 import { RatingLabel, Stars } from "../Rating";
 import { StoredFiles } from "./Documents";
+import LocalizedBookingText, { pickLocalizedText } from "../LocalizedBookingText";
 import { api } from "../../services/api";
 import { adminBase } from "../../services/portal";
 import OpsMap, { MARKER } from "../maps/OpsMap";
@@ -109,8 +110,8 @@ export function BookingDetails({ j, d, send, onClose, initialTab = "overview" })
                 ["Booked date and time", when(j.created)],
                 j.scheduled ? ["Scheduled for", when(j.scheduled)] : null,
                 ["Locality", [j.area, j.city].filter(Boolean).join(", ")],
-                ["Description", j.text],
-                j.instructions ? ["Customer instructions", j.instructions] : null,
+                ["Description", <LocalizedBookingText key="desc" j={j} field="text" />],
+                j.instructions ? ["Customer instructions", <LocalizedBookingText key="inst" j={j} field="instructions" />] : null,
               ]}
             />
           </Section>
@@ -489,7 +490,7 @@ export default function AdminBookings({ d, send }) {
             sort: (j) => jobTitle(j),
             render: (j) => jobTitle(j),
           },
-          { key: "problem", more: true, label: "Problem", slot: "text", render: (j) => j.text || j.problem || "No description" },
+          { key: "problem", more: true, label: "Problem", slot: "text", render: (j) => pickLocalizedText(j, i18n.language, "text") || j.problem || "No description" },
           { key: "area", more: true, label: "Locality", sort: (j) => j.area, render: (j) => j.area },
           { key: "created", label: "Booked", sort: (j) => j.created, render: (j) => when(j.created) },
           { key: "worker", more: true, label: "Assigned worker", sort: (j) => j.workerName || "", render: (j) => j.workerName || <span className="ef-muted">{t("Unassigned")}</span> },

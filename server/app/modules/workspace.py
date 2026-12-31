@@ -9,7 +9,7 @@ from app.services.performance import recalculate
 from app.services.catalog import known_profession
 from app.services import checks, notices, scope
 from app.services.allocation import allocate_verification_application, reallocate_agent_applications, recover_unassigned_allocations
-from app.services.locations import active_locality, check_destination, fits_city, log, set_status
+from app.services.locations import active_locality, check_address_availability, check_destination, fits_city, log, set_status
 from app.services.engine import db, run, now, uid, require, history, dispatch, signal_change, restore_worker_state
 
 IST=timezone(timedelta(hours=5,minutes=30))
@@ -23,27 +23,49 @@ class Entry(BaseModel):
 
 
 class Address(BaseModel):
-    city: str = Field(default='', max_length=100)
-    area: str
+    label: Literal['Home', 'Work', 'Other'] = 'Home'
     houseNo: str = Field(default='', max_length=80)
     street: str = Field(default='', max_length=200)
     landmark: str = Field(default='', max_length=200)
+    state: str = Field(default='', max_length=80)
+    stateCode: str = Field(default='', max_length=20)
+    district: str = Field(default='', max_length=80)
+    districtCode: str = Field(default='', max_length=20)
+    city: str = Field(default='', max_length=100)
+    cityId: str = Field(default='', max_length=300)
+    area: str = Field(min_length=1, max_length=120)
+    placeId: str = Field(default='', max_length=120)
     pinCode: str = Field(default='', max_length=10, pattern=r'^$|^[0-9]{4,10}$')
     address: str = Field(default='', max_length=300)
     lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
     lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    isDefault: bool = False
 
     @model_validator(mode='after')
     def validate_address_fields(self):
         if (self.lng is None) != (self.lat is None):
             raise ValueError('Both latitude and longitude are required when setting coordinates.')
-        parts = [self.houseNo.strip(), self.street.strip(), self.landmark.strip(), self.pinCode.strip()]
-        combined = ', '.join(p for p in parts if p)
-        if len(self.address.strip()) < 4 and len(combined) < 4:
-            raise ValueError('Provide a full address or house number and street.')
+        if not self.area.strip():
+            raise ValueError('Select or enter a locality / service region.')
+        parts = [self.houseNo.strip(), self.street.strip(), self.landmark.strip(), self.area.strip(), self.city.strip(), self.district.strip(), self.state.strip(), self.pinCode.strip()]
+        seen = []
+        for p in parts:
+            if p and p not in seen:
+                seen.append(p)
+        combined = ', '.join(seen)
         if not self.address.strip() and combined:
             self.address = combined[:300]
+        if len(self.address.strip()) < 2:
+            raise ValueError('Provide a valid locality or address.')
         return self
+
+
+class AddressSetup(BaseModel):
+    action: Literal['skip', 'complete']
+
+
+class LanguageSetup(BaseModel):
+    language: Literal['en', 'te', 'te-Latn'] = 'en'
 
 
 class Coverage(BaseModel):
@@ -191,7 +213,16 @@ async def extras(result,u):
             ))
         result['workerDocs']=docs_list
     if role=='customer':
-        result['addresses']=await db.saved_addresses.find({'user':key}).to_list()
+        raw_addrs=await db.saved_addresses.find({'user':key}).sort([('isDefault',-1),('createdAt',1)]).to_list()
+        if raw_addrs and not any(x.get('isDefault') for x in raw_addrs):
+            # Mark a consistent default for legacy single/multi addresses without an explicit flag.
+            match=next((x for x in raw_addrs if x.get('area')==u.get('area') and x.get('address')==u.get('address')),raw_addrs[0])
+            match['isDefault']=True
+        enriched=[]
+        for addr in raw_addrs:
+            avail=await check_address_availability(addr)
+            enriched.append({**addr,'label':addr.get('label') or 'Home','isDefault':bool(addr.get('isDefault')),'availability':avail})
+        result['addresses']=enriched
         result['favourites']=await db.workers.find({'_id':{'$in':u.get('favourites',[])}},{'name':1,'skills':1,'rating':1,'ratingCount':1}).to_list()
     if role!='customer':
         ids=[w['_id'] for w in result['workers'] if not w.get('limited')]
@@ -458,30 +489,157 @@ def routes(auth):
             await audit(s,u,'Area request',w['_id'])
         await run(save)
 
+    async def prepare_address_doc(a:Address,s=None):
+        doc=a.model_dump()
+        for k in ('houseNo','street','landmark','state','stateCode','district','districtCode','city','cityId','area','placeId','pinCode','address'):
+            doc[k]=(doc.get(k) or '').strip()
+        loc=await db.localities.find_one({'_id':doc['area']},session=s)
+        if not loc and doc['placeId']:
+            loc=await db.localities.find_one({'master':doc['placeId']},session=s)
+            if loc:
+                doc['area']=loc['_id']
+        place=await db.location_directory.find_one({'_id':doc['placeId']},session=s) if doc['placeId'] else None
+        if doc['placeId'] and not place:
+            if not loc:
+                raise HTTPException(422,'Selected location does not exist in the geographical directory.')
+            doc['placeId']=loc.get('master','')
+        if doc['stateCode'] and doc['districtCode']:
+            dist_row=await db.location_divisions.find_one({'_id':f"district:{doc['districtCode']}"},session=s)
+            if dist_row and dist_row.get('stateCode')!=doc['stateCode']:
+                raise HTTPException(422,'Selected district does not belong to the selected state.')
+        if loc:
+            if doc['city'] and not fits_city(loc,doc['city']):
+                raise HTTPException(422,'Selected locality does not belong to selected city.')
+            if doc['districtCode'] and loc.get('districtCode') and doc['districtCode']!=loc['districtCode']:
+                raise HTTPException(422,'Selected locality does not belong to selected district.')
+            for k in ('city','cityId','district','districtCode','state','stateCode'):
+                if not doc[k] and loc.get(k):doc[k]=loc[k]
+            if not doc['placeId'] and loc.get('master'):doc['placeId']=loc['master']
+        elif place:
+            if doc['districtCode'] and place.get('districtCode') and doc['districtCode']!=place['districtCode']:
+                raise HTTPException(422,'Selected locality does not belong to selected district.')
+            for k in ('district','districtCode','state','stateCode'):
+                if not doc[k] and place.get(k):doc[k]=place[k]
+            if not doc['city']:
+                doc['city']=place.get('municipality') or place.get('mandal') or place.get('name','')
+        if doc['cityId'] and not doc['city']:
+            city_doc=await db.cities.find_one({'_id':doc['cityId']},session=s)
+            if city_doc:
+                doc['city']=city_doc.get('label') or city_doc.get('name','')
+        if not doc['address']:
+            seen=[]
+            for p in (doc['houseNo'],doc['street'],doc['landmark'],doc['area'],doc['city'],doc['district'],doc['state'],doc['pinCode']):
+                if p and p not in seen:seen.append(p)
+            doc['address']=', '.join(seen)[:300]
+        return doc
+
+    async def sync_user_default(s,user_id:str,addr:dict|None):
+        fields=dict(area=addr['area'],city=addr.get('city',''),address=addr.get('address',''),pinCode=addr.get('pinCode','')) if addr else dict(area='',city='',address='',pinCode='')
+        await db.users.update_one({'_id':user_id},{'$set':fields},session=s)
+
+    @router.post('/customer/address-setup')
+    async def address_setup(a:AddressSetup,u=me):
+        require(u['role']=='customer',403)
+        stamp=now()
+        status='completed' if a.action=='complete' else 'skipped'
+        async def save(s):
+            await db.users.update_one({'_id':u['_id']},{'$set':{'addressSetupStatus':status,'addressSetupAt':stamp}},session=s)
+            await db.audit_logs.insert_one(dict(_id=uid(),actor=u['_id'],action='Address setup '+status,at=stamp),session=s)
+        await run(save)
+        return dict(ok=True,addressSetupStatus=status)
+
+    @router.post('/customer/language-setup')
+    async def language_setup(a:LanguageSetup,u=me):
+        require(u['role']=='customer',403)
+        stamp=now()
+        async def save(s):
+            await db.users.update_one({'_id':u['_id']},{'$set':{'languageSetupStatus':'completed','preferredLanguage':a.language,'languageSetupAt':stamp}},session=s)
+            await db.audit_logs.insert_one(dict(_id=uid(),actor=u['_id'],action='Language setup '+a.language,at=stamp),session=s)
+        await run(save)
+        return dict(ok=True,languageSetupStatus='completed',language=a.language)
+
     @router.post('/addresses')
     async def address(a:Address,u=me):
         require(u['role']=='customer',403)
-        loc=await active_locality(a.area)
-        await check_destination(loc,dict(type='Point',coordinates=[a.lng,a.lat]) if a.lng is not None else None,a.pinCode)
-        if not fits_city(loc,a.city):
-            raise HTTPException(422,'Selected locality does not belong to selected city.')
-        doc=a.model_dump()
-        if not doc['city'] and loc.get('city'):doc['city']=loc['city']
-        await db.saved_addresses.insert_one(dict(_id=uid(),user=u['_id'],**doc))
-        await signal_change()
+        key=uid()
+        stamp=now()
+        async def save(s):
+            doc=await prepare_address_doc(a,s)
+            count=await db.saved_addresses.count_documents({'user':u['_id']},session=s)
+            make_default=bool(doc['isDefault']) or count==0
+            doc['isDefault']=make_default
+            doc['createdAt']=stamp
+            doc['updatedAt']=stamp
+            if make_default:
+                await db.saved_addresses.update_many({'user':u['_id']},{'$set':{'isDefault':False}},session=s)
+                await sync_user_default(s,u['_id'],doc)
+            await db.users.update_one({'_id':u['_id']},{'$set':{'addressSetupStatus':'completed','addressSetupAt':stamp}},session=s)
+            row=dict(_id=key,user=u['_id'],**doc)
+            await db.saved_addresses.insert_one(row,session=s)
+            return row
+        saved=await run(save)
+        saved['availability']=await check_address_availability(saved)
+        return saved
 
     @router.post('/addresses/{key}')
     async def edit_address(key:str,a:Address,u=me):
         require(u['role']=='customer',403)
-        loc=await active_locality(a.area)
-        await check_destination(loc,dict(type='Point',coordinates=[a.lng,a.lat]) if a.lng is not None else None,a.pinCode)
-        if not fits_city(loc,a.city):
-            raise HTTPException(422,'Selected locality does not belong to selected city.')
-        doc=a.model_dump()
-        if not doc['city'] and loc.get('city'):doc['city']=loc['city']
-        result=await db.saved_addresses.update_one({'_id':key,'user':u['_id']},{'$set':doc})
-        require(result.matched_count,404)
-        await signal_change()
+        stamp=now()
+        async def save(s):
+            existing=await db.saved_addresses.find_one({'_id':key},session=s)
+            require(existing,404)
+            require(existing['user']==u['_id'],403)
+            doc=await prepare_address_doc(a,s)
+            make_default=bool(doc['isDefault'])
+            if not make_default and existing.get('isDefault'):
+                other_default=await db.saved_addresses.find_one({'user':u['_id'],'_id':{'$ne':key},'isDefault':True},session=s)
+                if not other_default:
+                    make_default=True
+            doc['isDefault']=make_default
+            doc['updatedAt']=stamp
+            if make_default:
+                await db.saved_addresses.update_many({'user':u['_id'],'_id':{'$ne':key}},{'$set':{'isDefault':False}},session=s)
+                await sync_user_default(s,u['_id'],doc)
+            updated=await db.saved_addresses.find_one_and_update({'_id':key,'user':u['_id']},{'$set':doc},return_document=True,session=s)
+            require(updated,404)
+            return updated
+        saved=await run(save)
+        saved['availability']=await check_address_availability(saved)
+        return saved
+
+    @router.post('/addresses/{key}/default')
+    async def set_default_address(key:str,u=me):
+        require(u['role']=='customer',403)
+        stamp=now()
+        async def save(s):
+            existing=await db.saved_addresses.find_one({'_id':key},session=s)
+            require(existing,404)
+            require(existing['user']==u['_id'],403)
+            await db.saved_addresses.update_many({'user':u['_id'],'_id':{'$ne':key}},{'$set':{'isDefault':False}},session=s)
+            updated=await db.saved_addresses.find_one_and_update({'_id':key,'user':u['_id']},{'$set':{'isDefault':True,'updatedAt':stamp}},return_document=True,session=s)
+            await sync_user_default(s,u['_id'],updated)
+            return updated
+        saved=await run(save)
+        saved['availability']=await check_address_availability(saved)
+        return saved
+
+    @router.post('/addresses/{key}/delete')
+    async def delete_address(key:str,u=me):
+        require(u['role']=='customer',403)
+        stamp=now()
+        async def save(s):
+            existing=await db.saved_addresses.find_one({'_id':key},session=s)
+            require(existing,404)
+            require(existing['user']==u['_id'],403)
+            await db.saved_addresses.delete_one({'_id':key,'user':u['_id']},session=s)
+            next_default=None
+            if existing.get('isDefault'):
+                next_default=await db.saved_addresses.find_one({'user':u['_id']},sort=[('updatedAt',-1),('createdAt',-1)],session=s)
+                if next_default:
+                    await db.saved_addresses.update_one({'_id':next_default['_id']},{'$set':{'isDefault':True,'updatedAt':stamp}},session=s)
+                await sync_user_default(s,u['_id'],next_default)
+            return dict(ok=True,nextDefaultId=next_default['_id'] if next_default else None)
+        return await run(save)
 
     @router.post('/skills')
     async def skill(a:Entry,u=me):
@@ -600,7 +758,14 @@ def routes(auth):
                     await db.dispatch_offers.delete_many({'worker':who,'$or':[{'professions':a.text},{'professions':{'$exists':False},'service':a.text}]},session=s)
             elif op=='Remove':
                 require(role=='customer',403)
-                await db.saved_addresses.delete_one({'_id':key,'user':who},session=s)
+                addr_row=await db.saved_addresses.find_one({'_id':key,'user':who},session=s)
+                if addr_row:
+                    await db.saved_addresses.delete_one({'_id':key,'user':who},session=s)
+                    if addr_row.get('isDefault'):
+                        next_default=await db.saved_addresses.find_one({'user':who},sort=[('updatedAt',-1),('createdAt',-1)],session=s)
+                        if next_default:
+                            await db.saved_addresses.update_one({'_id':next_default['_id']},{'$set':{'isDefault':True,'updatedAt':now()}},session=s)
+                        await sync_user_default(s,who,next_default)
                 await db.users.update_one({'_id':who},{'$pull':{'favourites':key}},session=s)
             elif op in ('ApproveRefund','RejectRefund'):
                 scope.need(u,'finance')

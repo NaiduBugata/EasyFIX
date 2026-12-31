@@ -3,6 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { closeAll } from "./push";
 import { chooseLocation, readState } from "./portal";
+import { forgetPlace } from "../stores/choice";
 import { useUI } from "../stores/ui";
 
 export const brand = await fetch("/manifest.webmanifest")
@@ -82,6 +83,7 @@ export async function send(path, data, done, onError, config) {
       // The window was closed while the answer was on its way: nobody is signed in behind it.
       if (config?.signal?.aborted) return await api.post("/logout", {}).catch(() => {}), false;
       leftByChoice = false;
+      forgetPlace();
       await client.cancelQueries();
       client.removeQueries({ queryKey: ["state"] });
       const nextSession = await api.get("/session");
@@ -94,6 +96,7 @@ export async function send(path, data, done, onError, config) {
     }
     if (path === "logout") {
       leftByChoice = true;
+      forgetPlace();
       chooseLocation("");
       closeAll().catch(() => {});
       await client.cancelQueries();

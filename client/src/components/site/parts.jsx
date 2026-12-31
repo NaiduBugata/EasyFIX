@@ -6,6 +6,7 @@ import CatalogImage from "../CatalogImage";
 import { lengthOf, priceOf } from "../catalogPrice";
 import { placeName } from "../locations/search";
 import PlaceDialog from "./LocationDialog";
+import { SelectAddressDialog } from "../addresses/AddressFlowDialogs";
 import ProfileMenu from "../ProfileMenu";
 import { brand, send } from "../../services/app";
 import { askSignIn, intendAuth } from "../../stores/authWindow";
@@ -102,16 +103,28 @@ export function NavBar({ account, catalog }) {
             {service && <BackButton home="/services" />}
             <SearchField value={q} onChange={search} label={t("Search for a service")} onSubmit={() => list || nav("/all-services" + (text.trim() ? "?q=" + encodeURIComponent(text.trim()) : ""))} />
           </div>
-          <button type="button" className="site-place" onClick={() => setOpen(true)} aria-haspopup="dialog" title={t("Select location")}>
-            <MapPin size={17} aria-hidden="true" />
-            <span>{place ? titled(placeName(place, lang)) : t("Select location")}</span>
-            <ChevronDown size={16} aria-hidden="true" />
-          </button>
-          {customer && <BellButton unread={account.state?.unread || 0} />}
+          <div className="shop-actions">
+            <button type="button" className="site-place" onClick={() => setOpen(true)} aria-haspopup="dialog" title={t("Select location")}>
+              <MapPin size={17} aria-hidden="true" />
+              <span>{place ? (place.label ? `${t(place.label)}: ${titled(placeName(place, lang))}` : titled(placeName(place, lang))) : t("Select location")}</span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+            {customer && <BellButton unread={account.state?.unread || 0} />}
+          </div>
         </div>
         <QuickNav account={account} pathname={pathname} home={home} />
       </header>
-      <PlaceDialog open={open} onClose={() => setOpen(false)} catalog={catalog} />
+      {customer ? (
+        <SelectAddressDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          user={account.user}
+          addresses={account.state?.addresses || []}
+          catalog={catalog}
+        />
+      ) : (
+        <PlaceDialog open={open} onClose={() => setOpen(false)} catalog={catalog} />
+      )}
     </>
   );
 }

@@ -24,6 +24,10 @@ def now(): return int(time.time())+clock_offset()
 async def identities():
     await db.users.create_index('email',unique=True,partialFilterExpression={'email':{'$type':'string','$gt':''}})
     await db.users.create_index('username',unique=True,sparse=True)
+    user_indexes=await db.users.index_information()
+    if 'phone_1' in user_indexes and 'partialFilterExpression' not in user_indexes['phone_1']:
+        await db.users.drop_index('phone_1')
+    await db.users.create_index('phone',unique=True,partialFilterExpression={'phone':{'$type':'string','$gt':''}})
     async for user in db.users.find({'username':{'$exists':False}},{'_id':1}):
         key=user['_id']
         await db.users.update_one({'_id':key,'username':{'$exists':False}},
@@ -95,6 +99,7 @@ async def identities():
     await seal_completed()
     # Normal starts skip migrate(), so the lock on completed verifications is put in place here every time.
     for c in RULES:await db.command('collMod',c,validator=validator_for(c))
+    await db.command('collMod','users',validator=validator_for('users'))
 
 
 def _is_local_dev():
@@ -240,7 +245,7 @@ async def prepare_catalog():
 
 def validator_for(c):
     from app.services.checks import RULES
-    required={'users':['phone','role','password'],'service_requests':['customer','status','location','service'],'workers':['agent','skills','state'],**PLATFORM}.get(c,[])
+    required={'users':['role','password'],'service_requests':['customer','status','location','service'],'workers':['agent','skills','state'],**PLATFORM}.get(c,[])
     return {'$jsonSchema':{'bsonType':'object','required':['_id',*required],'properties':{'_id':{'bsonType':'string'}}},**RULES.get(c,{})}
 
 async def migrate():
@@ -251,7 +256,7 @@ async def migrate():
         validator=validator_for(c)
         if c not in existing: await db.create_collection(c,validator=validator)
         else: await db.command('collMod',c,validator=validator)
-    await db.users.create_index('phone',unique=True)
+    await db.users.create_index('phone',unique=True,partialFilterExpression={'phone':{'$type':'string','$gt':''}})
     for c in (db.workers,db.service_requests,db.worker_locations):
         await c.create_index([('location','2dsphere')])
     for field in ('worker','job'):

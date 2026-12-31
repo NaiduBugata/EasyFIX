@@ -3,12 +3,12 @@ import { RatingLabel, RatingSummary, Stars } from "./Rating";
 import { listed } from "../locales";
 import i18n from "i18next";
 import { jobTitle } from "./catalogPrice";
-import { UNSUPPORTED } from "./locations/search";
+import { pickLocalizedText } from "./LocalizedBookingText";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { MapPin, Paperclip, Receipt, Scale, Star, Wrench } from "lucide-react";
-import MapView from "./MapView";
+import { Paperclip, Receipt, Scale, Star, Wrench } from "lucide-react";
+import CustomerAddresses from "./addresses/CustomerAddresses";
 import WorkerAllocations from "./WorkerAllocations";
 import PasswordInput from "./PasswordInput";
 import { api } from "../services/api";
@@ -61,159 +61,6 @@ export function PasswordForm({ target }) {
       <PasswordInput name="password" required minLength={12} maxLength={128} placeholder={t(target ? "Temporary password" : "New password")} autoComplete="new-password" />
       <B>{t(target ? "Reset password" : "Change password")}</B>
       {message && <span role="status">{t(message)}</span>}
-    </form>
-  );
-}
-
-function AddressForm({ c, send, initial = null, endpoint = "addresses", buttonLabel = "Save address" }) {
-  const locs = c.localities || (c.areas || []).map((id) => ({ _id: id, name: id, city: "" }));
-  const citiesList = c.cities || [];
-  const initLoc = locs.find((l) => l._id === initial?.area);
-  const [city, setCity] = useState(initial?.city || initLoc?.city || "");
-  const [area, setArea] = useState(initial?.area || c.areas?.[0] || "");
-  const [lat, setLat] = useState(initial?.lat != null ? String(initial.lat) : "");
-  const [lng, setLng] = useState(initial?.lng != null ? String(initial.lng) : "");
-  const { t } = useTranslation();
-  const [gpsNote, setGpsNote] = useState("");
-  const addressRef = useRef(null);
-  const filteredLocs = city ? locs.filter((l) => l.city === city) : locs;
-  const place = locs.find((l) => l._id === area);
-  const centerCity = citiesList.find((ci) => ci._id === (city || place?.city || initLoc?.city));
-  const hasPin = lat.trim() !== "" && lng.trim() !== "" && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-  const mapCenter = hasPin ? [Number(lng), Number(lat)] : place?.location?.coordinates || centerCity?.center || undefined;
-
-  return (
-    <form
-      className="ef-form-grid"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const f = Object.fromEntries(new FormData(e.currentTarget));
-        const payload = {
-          city: city.trim(),
-          area: f.area,
-          houseNo: (f.houseNo || "").trim(),
-          street: (f.street || "").trim(),
-          landmark: (f.landmark || "").trim(),
-          pinCode: (f.pinCode || "").trim(),
-          address: (f.address || "").trim(),
-        };
-        if (lat.trim() !== "" && lng.trim() !== "") {
-          payload.lat = Number(lat);
-          payload.lng = Number(lng);
-        }
-        send(endpoint, payload, () => {
-          if (!initial) {
-            e.currentTarget.reset();
-            setLat("");
-            setLng("");
-            setGpsNote("");
-          }
-        });
-      }}
-    >
-      {!!citiesList.length && (
-        <label className="ef-label">
-          {t("City")}
-          <select
-            aria-label={t("Address City")}
-            value={city}
-            onChange={(e) => {
-              const nextCity = e.target.value;
-              setCity(nextCity);
-              const nextLocs = nextCity ? locs.filter((l) => l.city === nextCity) : locs;
-              if (nextLocs.length && !nextLocs.some((l) => l._id === area)) {
-                setArea(nextLocs[0]._id);
-              }
-            }}
-          >
-            <option value="">{t("All cities")}</option>
-            {citiesList.map((ci) => (
-              <option key={ci._id} value={ci._id}>
-                {ci.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <label className="ef-label">
-        {t("Locality")}
-        <select name="area" aria-label={t("Address Locality")} value={area} onChange={(e) => setArea(e.target.value)}>
-          {area && !filteredLocs.some((l) => l._id === area) && <option value={area}>{area}</option>}
-          {filteredLocs.map((loc) => (
-            <option key={loc._id} value={loc._id}>
-              {loc.name || loc._id}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!place && (
-        <p className="ef-note ef-span" data-tone="danger" role="alert">
-          {t(UNSUPPORTED)}
-        </p>
-      )}
-      <label className="ef-label">
-        {t("House / Flat No.")}
-        <input name="houseNo" defaultValue={initial?.houseNo || ""} placeholder={t("House / Flat No.")} />
-      </label>
-      <label className="ef-label">
-        {t("Street name")}
-        <input name="street" defaultValue={initial?.street || ""} placeholder={t("Street name")} />
-      </label>
-      <label className="ef-label">
-        {t("Landmark")}
-        <input name="landmark" defaultValue={initial?.landmark || ""} placeholder={t("Landmark")} />
-      </label>
-      <label className="ef-label">
-        {t("PIN code")}
-        <input name="pinCode" pattern="[0-9]{4,10}" defaultValue={initial?.pinCode || ""} placeholder={t("PIN code")} />
-      </label>
-      <label className="ef-label ef-span">
-        {t("Full address summary")}{" "}<span className="ef-req">*</span>
-        <input ref={addressRef} required name="address" defaultValue={initial?.address || ""} placeholder={t("Full address summary")} />
-      </label>
-      <label className="ef-label">
-        {t("Latitude (optional)")}
-        <input type="number" step="any" placeholder={t("Latitude (optional)")} value={lat} onChange={(e) => setLat(e.target.value)} />
-      </label>
-      <label className="ef-label">
-        {t("Longitude (optional)")}
-        <input type="number" step="any" placeholder={t("Longitude (optional)")} value={lng} onChange={(e) => setLng(e.target.value)} />
-      </label>
-      <div className="ef-span ef-btn-row">
-        <button
-          type="button"
-          className="ef-btn ef-btn-secondary ef-btn-sm"
-          onClick={() => {
-            setGpsNote("");
-            navigator.geolocation?.getCurrentPosition(
-              ({ coords }) => {
-                setLat(String(Number(coords.latitude.toFixed(6))));
-                setLng(String(Number(coords.longitude.toFixed(6))));
-              },
-              () => setGpsNote("GPS denied or unavailable. Address can still be saved manually."),
-            );
-          }}
-        >
-          {t("Use current GPS")}
-        </button>
-        {gpsNote && <small className="text-amber-800">{gpsNote}</small>}
-      </div>
-      <div className="ef-span">
-        <MapView
-          height={260}
-          center={mapCenter}
-          centerLabel={hasPin ? "Saved address" : null}
-          pick={(newLng, newLat, addr) => {
-            setLng(String(newLng));
-            setLat(String(newLat));
-            if (addr && addressRef.current) addressRef.current.value = addr;
-          }}
-          label="Saved address location picker"
-        />
-      </div>
-      <div className="ef-form-actions ef-span">
-        <B>{t(buttonLabel)}</B>
-      </div>
     </form>
   );
 }
@@ -308,7 +155,7 @@ export default function Workspace({ page: p, d, catalog: c, send, Job, inner = f
               { key: "ref", label: "Booking ID", slot: "subtitle", render: (j) => <Ref id={j._id} /> },
               { key: "customer", label: "Customer", sort: (j) => j.customerName || "", render: (j) => j.customerName || j.customer || "—" },
               { key: "service", label: "Service", slot: "title", sort: (j) => jobTitle(j), render: (j) => jobTitle(j) },
-              { key: "problem", label: "Problem", slot: "text", render: (j) => [j.problem, j.text].filter(Boolean).join(", ") || "No description" },
+              { key: "problem", label: "Problem", slot: "text", render: (j) => [j.problem, pickLocalizedText(j, i18n.language, "text")].filter(Boolean).join(", ") || "No description" },
               { key: "area", label: "Locality", sort: (j) => j.area, render: (j) => [j.area, j.city].filter(Boolean).join(", ") },
               { key: "created", label: "Booked at", sort: (j) => j.created, render: (j) => when(j.created) },
               { key: "worker", label: "Assigned worker", render: (j) => j.workerName || j.contact?.name || <span className="ef-muted">{t("Unassigned")}</span> },
@@ -334,42 +181,10 @@ export default function Workspace({ page: p, d, catalog: c, send, Job, inner = f
     }
 
     case "Addresses": {
-      const addresses = d.addresses || [];
       return wrap(
         <>
-          <PageHeader title="Addresses" count={addresses.length} description="Manage your saved service locations for quick booking." />
-          <Section title="Add a saved address">
-            <AddressForm c={c} send={send} />
-          </Section>
-          <RecordCards
-            caption="Saved addresses"
-            icon={MapPin}
-            rowLabel={(x) => i18n.t("Open address") + " " + x.address}
-            detail={{
-              eyebrow: "Saved address",
-              icon: MapPin,
-              render: (x) => (
-                <Section title="Edit address" icon={MapPin}>
-                  <AddressForm c={c} send={send} initial={x} endpoint={"addresses/" + x._id} buttonLabel="Update address" />
-                </Section>
-              ),
-            }}
-            rows={addresses}
-            empty="No saved addresses yet."
-            columns={[
-              { key: "address", label: "Address", slot: "title", render: (x) => x.address },
-              { key: "loc", label: "City and locality", slot: "subtitle", render: (x) => [x.area, x.city].filter(Boolean).join(", ") },
-              { key: "details", label: "House and street", render: (x) => [x.houseNo, x.street].filter(Boolean).join(", ") || "—" },
-              { key: "landmark", label: "Landmark", render: (x) => x.landmark || "—" },
-              { key: "pin", label: "PIN code", render: (x) => x.pinCode || "—" },
-              { key: "coords", label: "Coordinates", render: (x) => (x.lat != null && x.lng != null ? `${x.lat}, ${x.lng}` : i18n.t("Manual (no GPS)")) },
-              {
-                key: "act",
-                slot: "foot",
-                render: (x) => button(x._id, "Remove", "", i18n.t("Remove"), "ef-btn ef-btn-danger-outline ef-btn-sm"),
-              },
-            ]}
-          />
+          <PageHeader title="My Addresses" count={(d.addresses || []).length} description="Manage your saved service locations for quick booking." />
+          <CustomerAddresses d={d} catalog={c} />
         </>,
       );
     }

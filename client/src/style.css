@@ -247,7 +247,7 @@ nav a {
   right: 0;
   top: calc(100% + 8px);
   z-index: 90;
-  width: 264px;
+  width: 296px;
   max-width: calc(100vw - 24px);
   padding: 6px;
   background: var(--ef-surface-elevated);
@@ -369,6 +369,74 @@ nav a {
 .ef-dropdown-danger:hover,
 .ef-dropdown-danger:focus-visible {
   background: var(--ef-danger-bg);
+}
+.ef-account-dropdown .ef-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--ef-ink);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+.ef-account-dropdown .ef-pref-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ef-account-dropdown .ef-pref-label > svg {
+  flex: none;
+  color: var(--ef-purple);
+}
+:root[data-theme="dark"] .ef-account-dropdown .ef-pref-label > svg {
+  color: var(--ef-lavender);
+}
+.ef-account-dropdown .ef-pref-select {
+  width: auto !important;
+  flex: 0 1 168px;
+  min-width: 0;
+  max-width: 168px;
+  height: 28px !important;
+  min-height: 0 !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--ef-line-strong);
+  border-radius: 6px;
+  background: var(--ef-surface-subtle);
+  color: var(--ef-ink);
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ef-account-dropdown .ef-pref-select:hover,
+.ef-account-dropdown .ef-pref-select:focus-visible {
+  border-color: var(--ef-purple);
+  background: var(--ef-tint);
+  outline: none;
+}
+.ef-account-dropdown .ef-pref-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.ef-account-dropdown .ef-pref-row .ef-sub-pill {
+  flex: none;
+  width: auto;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ---------- Shared Reorganized Profile Page (all 4 portals) ---------- */

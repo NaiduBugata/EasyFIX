@@ -108,6 +108,23 @@ def register(p,role):
         demo_file=dict(name='demo.png',mimeType='image/png',buffer=buf.getvalue())
         register_worker(p,'Madhapur',demo_file,name,accounts[role]['username'],accounts[role]['phone'],accounts[role]['password'],pin=(17.44,78.39))
         return
+    if role=='customer':
+        p.locator('[name=name]').fill(name)
+        p.locator('[name=username]').fill(accounts[role]['username'])
+        p.locator('[name=password]').fill(accounts[role]['password'])
+        click(p,'Create account')
+        p.get_by_role('dialog').get_by_text('Choose your preferred language').wait_for()
+        click(p,'Continue')
+        p.get_by_role('dialog').get_by_text('Welcome! Set up your service address').wait_for()
+        click(p,'Add Address')
+        ad=p.get_by_role('dialog')
+        ad.locator('[name=areaSearch]').fill('Madhapur')
+        ad.locator('.ef-addr-loc-list button',has_text='Madhapur').first.click()
+        ad.locator('[name=houseNo]').fill('12')
+        ad.locator('[name=street]').fill('Test Street')
+        ad.get_by_role('button',name='Save Address',exact=True).click()
+        ad.wait_for(state='hidden')
+        return p.wait_for_url('**/services')
     p.locator('[name=name]').fill(name)
     fill(p,role)
     p.fill('[name=confirmPassword]',accounts[role]['password'])
@@ -115,9 +132,6 @@ def register(p,role):
     p.fill('[name=address]','12 Test Street')
     p.get_by_label('Accept use of details').check()
     click(p,'Create account')
-    if role=='customer':
-        p.locator('[name=confirmPassword]').wait_for(state='detached')
-        return p.wait_for_url('**/services')
     p.get_by_text('Account created',exact=False).wait_for()
 
 with sync_playwright() as driver:
@@ -215,8 +229,7 @@ with sync_playwright() as driver:
         c.goto(url+'/customer/Services')
         open_booking(c,'Tap Repair','Madhapur')
         c.fill('[name=text]','Test tap')
-        c.fill('[name=address]','Local test home')
-        mark_service(c,(17.4401,78.39))
+        if c.locator('input[type=tel]').count():c.fill('input[type=tel]',accounts['customer']['phone'])
         click(c,'Book service')
         c.wait_for_url('**/customer/Bookings')
     else:c.goto(url+'/customer/Bookings')

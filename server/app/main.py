@@ -94,9 +94,10 @@ async def identify(req):
     return u
 async def auth(req:Request):return await identify(req)
 me=Depends(auth)
-from app.modules import verification,push,reports,maps,locations,platform,regions as regions_api,catalog as catalog_admin
+from app.modules import verification,push,reports,maps,locations,platform,regions as regions_api,catalog as catalog_admin,language as lang_api
 from app.services import catalog as shop
-from app.services.locations import SORRY,UNSUPPORTED,active_locality,check_destination,fits_city,log
+from app.services.language import localize_booking_text
+from app.services.locations import SORRY,UNSUPPORTED,active_locality,check_address_availability,check_destination,fits_city,log
 app.include_router(reports.routes(auth))
 app.include_router(platform.routes(auth))
 app.include_router(regions_api.routes(auth))
@@ -104,6 +105,7 @@ app.include_router(maps.routes(auth))
 app.include_router(push.routes(auth))
 app.include_router(locations.routes(auth))
 app.include_router(catalog_admin.routes(auth))
+app.include_router(lang_api.routes(auth))
 app.include_router(verification.router)
 app.include_router(routes(auth))
 
@@ -529,8 +531,11 @@ async def register(a:Account,req:Request):
     role=REGISTRATION[req.url.path]
     require(a.role in ('',role),403)
     a.role=role
-    require(len(a.password)>=(12 if a.role=='agent' else 10),422)
     if len(a.name.strip())<2:raise HTTPException(422,'Enter a full name.')
+    if len(a.password)<(12 if a.role=='agent' else 10):
+        raise HTTPException(422,'Password must be at least 12 characters.' if a.role=='agent' else 'Password must be at least 10 characters.')
+    if a.role!='customer' and not re.fullmatch(r'[0-9]{10}',a.phone):
+        raise HTTPException(422,'Please enter a valid 10-digit mobile number.')
     actor=None
     if a.role=='agent':
         actor=await identify(req)
@@ -540,7 +545,8 @@ async def register(a:Account,req:Request):
         if not a.area.strip():raise HTTPException(422,'Select an active service location. New ones are added on the Service Locations page.')
     if a.confirmPassword and a.confirmPassword!=a.password:
         raise HTTPException(422,'Passwords do not match.')
-    if a.role!='agent':
+    has_customer_addr=a.role=='customer' and bool(a.area.strip() or a.address.strip())
+    if a.role!='agent' and (a.role!='customer' or has_customer_addr):
         loc=await active_locality(a.area)
         # A Customer gives the exact position with each booking, not while registering.
         if a.role=='customer':a.lng=a.lat=None
@@ -584,14 +590,18 @@ async def register(a:Account,req:Request):
         legacy_meta=await asyncio.to_thread(store_document,a.document,allow_pdf=True) if a.document else None
         primary_meta=next((m for m in (legacy_meta,id_front_meta,pan_meta,selfie_meta) if m and m.get('format') in ('PNG','JPEG')),selfie_meta)
     async def create(s):
-        await db.users.insert_one(dict(_id=key,created=now(),role=a.role,name=a.name.strip(),phone=a.phone,**({'email':a.email.lower()} if a.email else {}),password=password,active=True,username=a.username.lower(),mustChange=a.role=="agent"),session=s)
+        await db.users.insert_one(dict(_id=key,created=now(),role=a.role,name=a.name.strip(),**({'phone':a.phone} if a.phone else {}),**({'email':a.email.lower()} if a.email else {}),password=password,active=True,username=a.username.lower(),mustChange=a.role=="agent"),session=s)
         if not actor:
             await db.audit_logs.insert_one(dict(_id=uid(),actor=key,target=key,action='Register '+a.role,at=now()),session=s)
         if a.role=='customer':
-            home=await active_locality(a.area,s)
-            fields=dict(city=home.get('city',''),area=a.area,address=a.address.strip(),pinCode=a.pinCode)
-            await db.users.update_one({'_id':key},{'$set':fields},session=s)
-            await db.saved_addresses.insert_one(dict(_id=uid(),user=key,houseNo='',street='',landmark='',lng=None,lat=None,**fields),session=s)
+            stamp=now()
+            if has_customer_addr:
+                home=await active_locality(a.area,s)
+                fields=dict(city=home.get('city',''),cityId=home.get('cityId',''),district=home.get('district',''),districtCode=home.get('districtCode',''),state=home.get('state',''),stateCode=home.get('stateCode',''),area=a.area,address=a.address.strip(),pinCode=a.pinCode)
+                await db.users.update_one({'_id':key},{'$set':{**fields,'addressSetupStatus':'completed','languageSetupStatus':'completed','addressSetupAt':stamp}},session=s)
+                await db.saved_addresses.insert_one(dict(_id=uid(),user=key,label='Home',isDefault=True,houseNo='',street='',landmark='',lng=None,lat=None,placeId=home.get('master',''),createdAt=stamp,updatedAt=stamp,**fields),session=s)
+            else:
+                await db.users.update_one({'_id':key},{'$set':{'city':'','area':'','address':'','pinCode':'','addressSetupStatus':'pending','languageSetupStatus':'pending'}},session=s)
             return
         area=await db.localities.find_one({'_id':a.area,'active':{'$ne':False}},session=s)
         if not area:raise HTTPException(409,UNSUPPORTED)
@@ -1260,35 +1270,105 @@ async def book(b:Booking,u=me):
         return None
     previous=await replay()
     if previous:return previous
-    if not b.point():raise HTTPException(422,'Mark and confirm the exact service location on the map.')
-    loc=await active_locality(b.area,refusal=SORRY)
-    item,service=await shop.bookable(b.serviceId,b.area)
+    saved_addr=None
+    if b.addressId.strip():
+        saved_addr=await db.saved_addresses.find_one({'_id':b.addressId.strip()})
+        if not saved_addr:
+            raise HTTPException(404,'Selected address not found.')
+        if saved_addr['user']!=u['_id']:
+            raise HTTPException(403,'You do not have permission to use this address.')
+    effective_phone=(u.get('phone') or '').strip() or b.phone.strip()
+    if not re.fullmatch(r'[0-9]{10}',effective_phone):
+        raise HTTPException(422,'Please provide a valid 10-digit mobile number before confirming your booking.')
+    if saved_addr is not None:
+        avail=await check_address_availability(saved_addr,b.serviceId)
+        if not avail['serviceAvailable']:
+            raise HTTPException(422,avail['message'])
+        area=avail['area'] or saved_addr['area']
+        city=(saved_addr.get('city') or '').strip()
+        state=(saved_addr.get('state') or '').strip()
+        district=(saved_addr.get('district') or '').strip()
+        house_no=(saved_addr.get('houseNo') or '').strip()
+        street=(saved_addr.get('street') or '').strip()
+        landmark=(saved_addr.get('landmark') or '').strip()
+        pin_code=(saved_addr.get('pinCode') or '').strip()
+        raw_address=(saved_addr.get('address') or '').strip()
+        addr_label=saved_addr.get('label') or 'Home'
+        pt=dict(type='Point',coordinates=[saved_addr['lng'],saved_addr['lat']]) if saved_addr.get('lng') is not None and saved_addr.get('lat') is not None else None
+        loc=await active_locality(area,refusal=SORRY)
+    else:
+        if not await db.saved_addresses.find_one({'user':u['_id']},{'_id':1}):
+            raise HTTPException(422,'Please add a service address before booking.')
+        if not b.point():raise HTTPException(422,'Mark and confirm the exact service location on the map.')
+        area=b.area
+        city=b.city.strip()
+        state=''
+        district=''
+        house_no=b.houseNo.strip()
+        street=b.street.strip()
+        landmark=b.landmark.strip()
+        pin_code=b.pinCode.strip()
+        raw_address=b.address.strip()
+        addr_label='Home'
+        pt=b.point()
+        loc=await active_locality(area,refusal=SORRY)
+        if not fits_city(loc,city):
+            raise HTTPException(422,'Selected locality does not belong to selected city.')
+        await check_destination(loc,pt,pin_code)
+    item,service=await shop.bookable(b.serviceId,area)
     price,commission,used=await pricing.quote(item,loc)
     require(b.service in ('',service['_id']),422)
     if b.fee is not None and b.fee!=price['inspection']:
         raise HTTPException(409,'The price of this service has just changed. Check the new price and book again.')
-    if not fits_city(loc,b.city):
-        raise HTTPException(422,'Selected locality does not belong to selected city.')
-    await check_destination(loc,b.point(),b.pinCode.strip())
     config=dict(await db.system_settings.find_one({'_id':'dispatch'}),commission=commission)
     key=uid()
     require(not b.scheduled or b.scheduled>now(),422)
     require(not b.problem or b.problem in [item['name'],service.get('problem'),*service.get('problems',[])],422)
     require(not b.subcategory or b.subcategory in service.get('subcategories',[]),422)
     photo_metas=[await asyncio.to_thread(store_document,p,allow_pdf=True) for p in b.photos if p]
-    parts=[b.houseNo.strip(),b.street.strip(),b.landmark.strip(),b.pinCode.strip()]
-    formatted_addr=b.address.strip() or ', '.join(p for p in parts if p)
-    if parts[0] and b.address.strip() and parts[0] not in b.address:
-        formatted_addr=', '.join([*[p for p in parts if p],b.address.strip()])
+    parts=[house_no,street,landmark,pin_code]
+    formatted_addr=raw_address or ', '.join(p for p in parts if p) or ', '.join(p for p in (area,city or loc.get('city',''),district or loc.get('district',''),state or loc.get('state','')) if p)
+    if parts[0] and raw_address and parts[0] not in raw_address:
+        formatted_addr=', '.join([*[p for p in parts if p],raw_address])
+    resolved_city=city or loc.get('city','')
+    resolved_district=district or loc.get('district','')
+    resolved_state=state or loc.get('state','')
+    created_at=now()
+    try:
+        loc_text=await localize_booking_text(b.text.strip(),b.textLang)
+    except Exception:
+        loc_text={'original':b.text.strip(),'sourceLang':'','translations':{},'status':'unavailable','error':'Translation service unavailable.'}
+    try:
+        loc_inst=await localize_booking_text(b.instructions.strip(),b.instructionsLang) if b.instructions.strip() else None
+    except Exception:
+        loc_inst={'original':b.instructions.strip(),'sourceLang':'','translations':{},'status':'unavailable','error':'Translation service unavailable.'}
+    snapshot=dict(
+        addressId=saved_addr['_id'] if saved_addr else '',
+        label=addr_label,
+        houseNo=house_no,
+        street=street,
+        landmark=landmark,
+        area=area,
+        city=resolved_city,
+        district=resolved_district,
+        state=resolved_state,
+        pinCode=pin_code,
+        address=formatted_addr,
+        location=pt,
+        capturedAt=created_at,
+    )
     j=dict(
         _id=key,customer=u['_id'],service=service['_id'],serviceId=item['_id'],serviceName=item['name'],serviceTe=item.get('te',''),
-        professions=item['professions'],skillsRequired=item.get('skills',[]),pricing=dict(price),duration=item.get('duration',0),city=b.city.strip() or loc.get('city',''),
-        houseNo=b.houseNo.strip(),street=b.street.strip(),landmark=b.landmark.strip(),pinCode=b.pinCode.strip(),
+        professions=item['professions'],skillsRequired=item.get('skills',[]),pricing=dict(price),duration=item.get('duration',0),city=resolved_city,
+        state=resolved_state,district=resolved_district,addressLabel=addr_label,addressId=snapshot['addressId'],addressSnapshot=snapshot,
+        houseNo=house_no,street=street,landmark=landmark,pinCode=pin_code,
         address=formatted_addr,text=b.text.strip(),instructions=b.instructions.strip(),
+        textLang=loc_text['sourceLang'],textTranslations=loc_text['translations'],textTranslationStatus=loc_text['status'],textTranslationError=loc_text['error'],
+        **(dict(instructionsLang=loc_inst['sourceLang'],instructionsTranslations=loc_inst['translations'],instructionsTranslationStatus=loc_inst['status'],instructionsTranslationError=loc_inst['error']) if loc_inst else {}),
         problem=b.problem or item['name'],subcategory=b.subcategory,fee=price['inspection'],
-        area=b.area,locationId=loc.get('lid'),priceRules=used,location=b.point(),created=now(),due=max(now(),b.scheduled),
+        area=area,locationId=loc.get('lid'),priceRules=used,location=pt,created=created_at,due=max(created_at,b.scheduled),
         stage=-1,skip=[],config=config,scheduled=b.scheduled,photoCount=len(photo_metas),
-        status='Scheduled' if b.scheduled>now() else 'Requested',
+        status='Scheduled' if b.scheduled>created_at else 'Requested',
     )
     j.update(fingerprint=fingerprint)
     if b.scheduled>now():
@@ -1296,12 +1376,19 @@ async def book(b:Booking,u=me):
         j.update(kind='scheduled',assignmentHistory=[],**scheduling.restart(j))
     if b.requestId:j['requestId']=b.requestId
     async def save(s):
-        # The locality may have been deactivated since the form was opened.
-        await active_locality(b.area,s,SORRY)
-        current,_=await shop.bookable(b.serviceId,b.area,s)
+        # The locality or address coverage may have changed since the form was opened.
+        await active_locality(area,s,SORRY)
+        current,_=await shop.bookable(b.serviceId,area,s)
+        if saved_addr:
+            rechecked=await check_address_availability(saved_addr,b.serviceId,s)
+            if not rechecked['serviceAvailable']:
+                raise HTTPException(422,rechecked['message'])
         if (await pricing.quote(current,loc,s))[0]!=price:raise HTTPException(409,'The price of this service has just changed. Check the new price and book again.')
         # Serialize submissions from this customer, including concurrent retries.
-        await db.users.update_one({'_id':u['_id']},{'$inc':{'scheduleVersion':1}},session=s)
+        user_updates={'$inc':{'scheduleVersion':1}}
+        if not (u.get('phone') or '').strip() and effective_phone:
+            user_updates['$set']={'phone':effective_phone}
+        await db.users.update_one({'_id':u['_id']},user_updates,session=s)
         previous=await replay(s)
         if previous:return previous
         if not b.scheduled:
@@ -1314,10 +1401,10 @@ async def book(b:Booking,u=me):
         for pm in photo_metas:
             await db.verification_documents.insert_one(dict(_id=uid(),kind='problem',owner=key,actor=u['_id'],**pm),session=s)
         await history(j,s,u["_id"])
-        if b.saveAddress:
-            place=dict(user=u['_id'],area=b.area,address=(b.address.strip() or formatted_addr)[:300])
-            details=dict(city=j['city'],houseNo=j['houseNo'],street=j['street'],landmark=j['landmark'],pinCode=j['pinCode'],lng=b.lng,lat=b.lat)
-            await db.saved_addresses.update_one(place,{'$set':details,'$setOnInsert':{'_id':uid()}},upsert=True,session=s)
+        if b.saveAddress and not saved_addr:
+            place=dict(user=u['_id'],area=area,address=(raw_address or formatted_addr)[:300])
+            details=dict(city=j['city'],state=resolved_state,district=resolved_district,label='Home',houseNo=j['houseNo'],street=j['street'],landmark=j['landmark'],pinCode=j['pinCode'],lng=b.lng,lat=b.lat)
+            await db.saved_addresses.update_one(place,{'$set':details,'$setOnInsert':{'_id':uid(),'createdAt':created_at}},upsert=True,session=s)
         return key
     saved=await run(save)
     if saved==key:await dispatch(key)
@@ -1454,9 +1541,11 @@ async def state(u=me,location:str=''):
         result['offers']=await db.dispatch_offers.find({'worker':key,'until':{'$gt':now()}}).to_list()
         for offer in result['offers']:
             # The catalog service behind the request and the length of its acceptance window, for the request window.
-            asked=await db.service_requests.find_one({'_id':offer['job']},{'serviceId':1,'config':1}) or {}
+            asked=await db.service_requests.find_one({'_id':offer['job']},{'serviceId':1,'config':1,'text':1,'textLang':1,'textTranslations':1,'textTranslationStatus':1,'textTranslationError':1,'instructions':1,'instructionsLang':1,'instructionsTranslations':1,'instructionsTranslationStatus':1,'instructionsTranslationError':1}) or {}
             offer['serviceId']=asked.get('serviceId','')
             offer['seconds']=(asked.get('config') or {}).get('seconds',30)
+            for k in ('text','textLang','textTranslations','textTranslationStatus','textTranslationError','instructions','instructionsLang','instructionsTranslations','instructionsTranslationStatus','instructionsTranslationError'):
+                if k in asked:offer[k]=asked[k]
     job_query=scope.jobs(u) if role=='admin' else ({'area':{'$in':result.get('assignedAreas',[])}} if role=='agent' else {role:key})
     user_cache={}
     async def user_name(uid_val):
@@ -1520,6 +1609,12 @@ async def state(u=me,location:str=''):
             for field in ('address','location','customer','text'):j.pop(field,None)
         result['jobs'].append(j)
     await extras(result,u)
+    if role=='customer':
+        setup=result['user'].get('addressSetupStatus')
+        if setup not in ('completed','skipped'):
+            result['user']['addressSetupStatus']='completed' if result.get('addresses') else 'pending'
+        if result['user'].get('languageSetupStatus')!='pending':
+            result['user']['languageSetupStatus']='completed'
     return result
 
 @app.post('/api/live/ticket')

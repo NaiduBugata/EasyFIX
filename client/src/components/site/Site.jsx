@@ -5,6 +5,7 @@ import { update } from "../../services/app";
 import { useUI } from "../../stores/ui";
 import { useChoice } from "../../stores/choice";
 import { asPlace, useAccount, useCatalog, useSiteSession, useWords } from "./data";
+import { FirstLoginAddressDialog, FirstLoginLanguageDialog, SelectAddressDialog } from "../addresses/AddressFlowDialogs";
 import Landing from "./Landing";
 import Market from "./Market";
 import Categories from "./Categories";
@@ -34,7 +35,7 @@ export default function Site() {
   useSiteSession(account.user);
   const customer = account.user?.role === "customer" && !account.user.mustChange;
   const { data: catalog } = useCatalog();
-  const { place, choose } = useChoice();
+  const { place, activeAddress, selectAddress, clearActiveAddress } = useChoice();
   const ownPages = /^\/customer(\/|$)/i.test(pathname);
   // The Customer's own pages are fetched while the first page is being read.
   useEffect(() => {
@@ -42,11 +43,42 @@ export default function Site() {
     const timer = setTimeout(() => import("../../PortalApp").catch(() => {}), 1200);
     return () => clearTimeout(timer);
   }, [customer]);
-  // A Customer who has not chosen a location sees the services of their own locality.
-  const own = customer && !place && (catalog?.localities || []).find((x) => x._id === account.user.area);
+
+  const addresses = account.state?.addresses || [];
+  const setupStatus = account.user?.addressSetupStatus;
+  const selectedId = customer && activeAddress?.userId === account.user?._id ? activeAddress?.addressId : null;
+  const matchedAddr = selectedId ? addresses.find((a) => a._id === selectedId) : null;
+
+  // Synchronize active address & portal service location with backend saved addresses:
+  // - 0 addresses: allow browsing without an address
+  // - 1 address: automatically select it
+  // - >1 addresses: keep active selection synced if valid; otherwise require selection via modal
   useEffect(() => {
-    if (own) choose({ place: asPlace(own) });
-  }, [own]);
+    if (!customer || !account.state || !catalog) return;
+    if (addresses.length === 0) {
+      if (selectedId || place?.addressId) clearActiveAddress();
+      return;
+    }
+    if (addresses.length === 1) {
+      const only = addresses[0];
+      if (selectedId !== only._id || place?.area !== only.area || place?.address !== only.address || place?.available !== only.availability?.available) {
+        selectAddress(account.user._id, only, catalog);
+      }
+      return;
+    }
+    if (matchedAddr) {
+      if (place?.area !== matchedAddr.area || place?.address !== matchedAddr.address || place?.label !== matchedAddr.label || place?.available !== matchedAddr.availability?.available) {
+        selectAddress(account.user._id, matchedAddr, catalog);
+      }
+    } else if (selectedId) {
+      // Previously selected address was deleted; clear selection so customer picks another.
+      clearActiveAddress();
+    }
+  }, [customer, account.state, catalog, addresses, selectedId, matchedAddr]);
+
+  const showFirstLoginLanguage = Boolean(customer && account.state && account.user?.languageSetupStatus === "pending");
+  const showFirstLoginSetup = Boolean(customer && account.state && !showFirstLoginLanguage && setupStatus === "pending" && addresses.length === 0);
+  const showMandatorySelect = Boolean(customer && account.state && catalog && !showFirstLoginLanguage && addresses.length > 1 && !matchedAddr && !showFirstLoginSetup);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => update({ notice: "" }), 2500);
@@ -83,6 +115,9 @@ export default function Site() {
       {/* The full footer belongs to the landing page; every other page has the one line. */}
       {pathname === "/" ? <Footer catalog={catalog} account={customer ? account.user : null} /> : <Copyright />}
       </div>
+      {showFirstLoginLanguage && <FirstLoginLanguageDialog open />}
+      {showFirstLoginSetup && <FirstLoginAddressDialog open user={account.user} catalog={catalog} />}
+      {showMandatorySelect && <SelectAddressDialog open mandatory user={account.user} addresses={addresses} catalog={catalog} />}
     </div>
   );
 }

@@ -8,9 +8,10 @@ import CatalogImage from "./CatalogImage";
 import { jobTitle } from "./catalogPrice";
 import { when } from "./admin/ui";
 import { OfferButtons, OfferTime, useOffers } from "./worker/Offers";
+import { pickLocalizedText } from "./LocalizedBookingText";
 
 export default function OfferPopup({ offers, time, catalog, onAccepted }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { live, left } = useOffers(offers, time);
   // A request put aside stays on Overview and Jobs with its countdown. The next one opens this window again.
   const [aside, setAside] = useState([]);
@@ -75,6 +76,7 @@ export default function OfferPopup({ offers, time, catalog, onAccepted }) {
             {scheduled && o.scheduled > 0 && <div><dt><CalendarClock size={15} aria-hidden="true" /> {t("Visit time")}</dt><dd>{when(o.scheduled)}</dd></div>}
           </dl>
           {o.problem && o.problem !== title && <p className="ef-offer-problem">{o.problem}</p>}
+          {o.text && <p className="ef-offer-problem">{pickLocalizedText(o, i18n.language, "text")}</p>}
         </div>
         <OfferButtons o={o} onAccepted={onAccepted} />
       </section>

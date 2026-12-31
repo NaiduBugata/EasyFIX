@@ -31,6 +31,20 @@ class Destination(Position):
     pinCode: str = Field(default='', pattern=r'^$|^[0-9]{4,10}$')
 
 
+class AvailabilityCheck(BaseModel):
+    addressId: str = Field(default='', max_length=60)
+    area: str = Field(default='', max_length=120)
+    placeId: str = Field(default='', max_length=120)
+    stateCode: str = Field(default='', max_length=20)
+    districtCode: str = Field(default='', max_length=20)
+    cityId: str = Field(default='', max_length=300)
+    city: str = Field(default='', max_length=100)
+    pinCode: str = Field(default='', pattern=r'^$|^[0-9]{4,10}$')
+    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    serviceId: str = Field(default='', max_length=60)
+
+
 class Review(BaseModel):
     review: str = Field(min_length=1, max_length=200)
     place: str = Field(default='', max_length=60)
@@ -103,8 +117,53 @@ def routes(auth):
         return u
 
     @router.get('/locations/divisions')
-    async def divisions(kind: Literal['state', 'district', 'city', 'mandal', 'town'], state: str = Query('', pattern=CODE), district: str = Query('', pattern=CODE)):
-        """The lists for the dependent filters. States, districts and cities are those with an active service location."""
+    async def divisions(kind: Literal['state', 'district', 'city', 'mandal', 'town'], state: str = Query('', max_length=80), district: str = Query('', max_length=80),
+                        all: bool = False, q: str = Query('', max_length=80)):
+        """The lists for the dependent filters. By default states, districts and cities are those with an active service location; `all=true` returns the full backend geographical hierarchy."""
+        if all and kind in ('state', 'district', 'city'):
+            if kind == 'state':
+                rows = await db.location_divisions.find({'kind': 'state', 'retired': {'$ne': True}}, {'code': 1, 'name': 1, 'te': 1, 'active': 1, 'added': 1}).sort('name', 1).to_list()
+                if rows:
+                    return [dict(code=x['code'], name=x['name'], te=x.get('te', ''), active=x.get('active') is not False and x.get('added') is not False) for x in rows]
+                names = sorted({x['state'] for x in await db.localities.find({'state': {'$type': 'string', '$gt': ''}}, {'state': 1}).to_list()})
+                return [dict(code=n, name=n, te='', active=True) for n in names]
+            if kind == 'district':
+                where = {'kind': 'district', 'retired': {'$ne': True}, **({'stateCode': state} if state else {})}
+                rows = await db.location_divisions.find(where, {'code': 1, 'name': 1, 'te': 1, 'stateCode': 1, 'active': 1, 'added': 1}).sort('name', 1).to_list()
+                if rows:
+                    return [dict(code=x['code'], name=x['name'], te=x.get('te', ''), state=x['stateCode'], active=x.get('active') is not False and x.get('added') is not False) for x in rows]
+                names = sorted({x['district'] for x in await db.localities.find({'district': {'$type': 'string', '$gt': ''}, **({'state': state} if state else {})}, {'district': 1}).to_list()})
+                return [dict(code=n, name=n, te='', state=state, active=True) for n in names]
+            # kind == 'city' with all=True: configured cities first, plus directory cities/towns/villages for the district
+            city_where = {}
+            if district:
+                city_where = {'$or': [{'districtCode': district}, {'district': district}]}
+            elif state:
+                city_where = {'$or': [{'stateCode': state}, {'state': state}]}
+            configured_cities = await db.cities.find(city_where, {'name': 1, 'label': 1, 'te': 1, 'type': 1, 'pins': 1, 'master': 1, 'active': 1, 'districtCode': 1}).sort('name', 1).to_list()
+            key_q = plain(q)
+            seen_masters = set()
+            out = []
+            for x in configured_cities:
+                label = x.get('label') or x.get('name') or x['_id']
+                if key_q and key_q not in plain(label) and key_q not in plain(x.get('te', '')):
+                    continue
+                if x.get('master'):
+                    seen_masters.add(x['master'])
+                out.append(dict(code=x['_id'], name=label, te=x.get('te', ''), type=x.get('type', ''), pins=x.get('pins') or [], active=x.get('active') is not False, master=x.get('master') or ''))
+            if district and re.fullmatch(r'\d{1,8}', district):
+                dir_where = await L.cities_of(district)
+                if seen_masters:
+                    dir_where = {'$and': [dir_where, {'_id': {'$nin': list(seen_masters)}}]}
+                if key_q:
+                    dir_where = {'$and': [dir_where, L.term(q)]}
+                dir_rows = await db.location_directory.find(dir_where, {'name': 1, 'te': 1, 'type': 1, 'pins': 1, 'rank': 1, 'mandal': 1}).sort([('rank', 1), ('name', 1)]).limit(200).to_list()
+                for x in dir_rows:
+                    suffix = f" ({x['mandal']})" if x.get('mandal') and x['mandal'] != x['name'] and x['type'] == 'Village' else ''
+                    out.append(dict(code=x['_id'], name=x['name'] + suffix, plainName=x['name'], te=x.get('te', ''), type=x.get('type', ''), pins=x.get('pins') or [], active=False, master=x['_id']))
+            return out
+        if not re.fullmatch(CODE, state) or not re.fullmatch(CODE, district):
+            raise HTTPException(422, 'Invalid region code.')
         if kind in ('state', 'district', 'city'):
             field = {'state': 'stateCode', 'district': 'districtCode', 'city': 'cityId'}[kind]
             above = {**({'stateCode': state} if state else {}), **({'districtCode': district} if district else {})}
@@ -143,7 +202,15 @@ def routes(auth):
             if value:
                 where[field] = value
         if town:
-            where['$and'] = [{'$or': [{'municipalityCode': town}, {'_id': 'lgd-t-' + town}]}]
+            where.setdefault('$and', []).append({'$or': [{'municipalityCode': town}, {'_id': 'lgd-t-' + town}]})
+        if city:
+            city_doc = await db.cities.find_one({'_id': city})
+            if city_doc and city_doc.get('districtCode'):
+                where.setdefault('$and', []).append(await L.within(city_doc))
+            elif city.startswith(('lgd-', 'osm-')):
+                dir_city = await db.location_directory.find_one({'_id': city})
+                if dir_city:
+                    where.setdefault('$and', []).append(await L.within({'name': dir_city['name'], 'districtCode': dir_city['districtCode'], 'master': city, 'pins': dir_city.get('pins') or []}))
         ids = [k for k, x in known.items() if (x.get('active') is not False) == (status != 'inactive')]
         if status:
             where['_id'] = {'$nin': list(known)} if status == 'none' else {'$in': ids}
@@ -156,11 +223,18 @@ def routes(auth):
                 total = await db.location_directory.count_documents(full)
         found = [shown(x, known) for x in await rows(full, q, limit, offset, active)]
         extra = []
-        if not offset and status != 'none' and not (state or district or mandal or town or kind):
-            async for loc in db.localities.find({'master': None}):
+        if not offset and status != 'none' and not (mandal or town or kind):
+            loc_query = {'master': None}
+            if state:
+                loc_query['$or'] = [{'stateCode': state}, {'state': state}]
+            if district:
+                loc_query['$and'] = [*loc_query.get('$and', []), {'$or': [{'districtCode': district}, {'district': district}]}]
+            if city:
+                loc_query['$and'] = [*loc_query.get('$and', []), {'$or': [{'cityId': city}, {'city': city}]}]
+            async for loc in db.localities.find(loc_query):
                 if status and (loc.get('active') is not False) != (status == 'active'):
                     continue
-                if (pin and pin in (loc.get('pins') or [])) or (q and any(plain(x).startswith(plain(q)) for x in (loc['_id'], loc.get('city', '')))) or (status and not q and not pin):
+                if (pin and pin in (loc.get('pins') or [])) or (q and any(plain(x).startswith(plain(q)) for x in (loc['_id'], loc.get('city', '')))) or ((status or state or district or city) and not q and not pin):
                     extra.append(older(loc))
         result = dict(rows=extra + found, total=total + len(extra), similar=similar)
         if q and not offset:
@@ -193,11 +267,33 @@ def routes(auth):
         code = found['pin']['code'] if 'pin' in found else ''
         base = loc or place or {}
         part = lambda k: found[k]['name'] if k in found else base.get(k, '')
+        state_code = base.get('stateCode') or (found.get('district') or {}).get('stateCode', '')
+        district_code = base.get('districtCode') or (found.get('district') or {}).get('code', '')
+        city_id = (loc or {}).get('cityId', '')
+        city_name = (loc or {}).get('city') or base.get('municipality') or (place['name'] if place and place.get('type') in L.CITIES else '')
+        if not city_id and district_code and city_name:
+            city_doc = await db.cities.find_one({'districtCode': district_code, 'key': plain(city_name)}, {'_id': 1, 'label': 1, 'name': 1})
+            if city_doc:
+                city_id = city_doc['_id']
+                city_name = city_doc.get('label') or city_doc.get('name') or city_name
         return dict(area=loc['_id'] if loc else None, pinCode=code or ((base.get('pins') or [''])[0] if len(base.get('pins') or []) == 1 else ''),
                     mandal=part('mandal'), district=part('district'), state=base.get('state', ''), municipality=base.get('municipality') or '',
+                    stateCode=state_code, districtCode=district_code, cityId=city_id, city=city_name,
+                    placeId=(loc or {}).get('master') or (place or {}).get('_id') or '', available=bool(loc),
                     place=dict(name=place['name'], te=place.get('te', '')) if place else None,
                     # Codes and PIN code of one directory entry, so that the manual selection opens on lists that contain it.
-                    start=dict(pin=(code if code in place.get('pins', []) else ''), state=place['stateCode'], district=place['districtCode'], mandal=place.get('mandalCode') or '') if place else None)
+                    start=dict(pin=(code if place and code in place.get('pins', []) else ''), state=place['stateCode'], district=place['districtCode'], mandal=place.get('mandalCode') or '') if place else None)
+
+    @router.post('/locations/availability')
+    async def availability(a: AvailabilityCheck, u=me):
+        """Validate geographical service coverage and optional service availability against MongoDB."""
+        target = a.model_dump()
+        if a.addressId.strip():
+            saved = await db.saved_addresses.find_one({'_id': a.addressId.strip()})
+            require(saved, 404)
+            require(saved['user'] == u['_id'], 403)
+            target = {**saved, 'serviceId': a.serviceId}
+        return await L.check_address_availability(target, a.serviceId)
 
     @router.post('/locations/check')
     async def check(a: Destination):

@@ -9,8 +9,9 @@ import { api } from "../../services/api";
 import { client } from "../../services/app";
 import { lazyPage } from "../../services/lazyPage";
 import { useChoice } from "../../stores/choice";
-import { asPlace, serves, useWords } from "./data";
+import { asPlace, serves, useAccount, useWords } from "./data";
 import { titled } from "./parts";
+import { SelectAddressDialog } from "../addresses/AddressFlowDialogs";
 
 const MapView = lazyPage(() => import("../MapView"), true);
 const WAYS = [
@@ -147,7 +148,7 @@ function Content({ onClose, catalog, onChosen, every }) {
             <LocationPicker any columns start={known?.start} value={picked} onChange={setPicked} />
           ) : (
             <Suspense fallback={<div className="site-wait loc-wait" aria-hidden="true" />}>
-              <MapView center={centre} centerLabel={spot ? "Your location" : null} pick={(lng, lat, found) => mark(lng, lat, found, "map")} height={340} label="Location map" />
+              <MapView simple center={centre} centerLabel={spot ? "Your location" : null} pick={(lng, lat, found) => mark(lng, lat, found, "map")} height={340} label="Location map" />
             </Suspense>
           )}
           {(draft || !manual) && (
@@ -178,12 +179,18 @@ function Content({ onClose, catalog, onChosen, every }) {
 /** All that is shown for a place EasyFIX does not serve. */
 export function Unserved({ catalog }) {
   const { t } = useWords();
+  const account = useAccount();
   const [open, setOpen] = useState(false);
+  const customer = account.user?.role === "customer";
   return (
     <div className="site-empty site-unserved" role="status">
       <h1>{t(SORRY)}</h1>
       <button type="button" className="ef-btn ef-btn-primary" onClick={() => setOpen(true)}>{t("Change Location")}</button>
-      <LocationDialog open={open} onClose={() => setOpen(false)} catalog={catalog} />
+      {customer ? (
+        <SelectAddressDialog open={open} onClose={() => setOpen(false)} user={account.user} addresses={account.state?.addresses || []} catalog={catalog} />
+      ) : (
+        <LocationDialog open={open} onClose={() => setOpen(false)} catalog={catalog} />
+      )}
     </div>
   );
 }

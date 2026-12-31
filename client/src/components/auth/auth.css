@@ -119,11 +119,16 @@
 @keyframes ef-fade { from { opacity: 0; } }
 @keyframes ef-rise { from { opacity: 0; translate: 0 10px; } }
 .ef-dialog[data-size="auth"] .ef-dialog-body { background: none; }
-@media (max-width: 640px) { .admin-portal-layer .ef-dialog[data-size="auth"] { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); height: auto; border-radius: 18px; } }
+@media (max-width: 640px) { .admin-portal-layer .ef-dialog[data-size="auth"] { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100vw - 24px); max-width: 440px; height: auto; border-radius: 18px; } }
 
-/* Registering takes more room than signing in: wider, two columns, and its button always in view. */
-@media (min-width: 641px) { .ef-dialog[data-size="auth"]:has([data-view="register"]) { width: clamp(440px, 54vw, 720px); } }
-.ef-dialog[data-size="auth"]:has([data-view="register"]) { max-height: 90dvh; }
+/* Registering takes more room only for the multi-step Worker wizard; Customer registration matches Sign In (440px single column). */
+@media (min-width: 641px) { .ef-dialog[data-size="auth"]:has([data-view="register"]):not(:has(.ef-cust-reg)) { width: clamp(440px, 54vw, 720px); } }
+.ef-dialog[data-size="auth"]:has([data-view="register"]):not(:has(.ef-cust-reg)) { max-height: 90dvh; }
+.ef-auth-icon-field { position: relative; width: 100%; }
+.ef-auth-icon-field .ef-auth-field-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ef-muted); pointer-events: none; z-index: 1; }
+.ef-auth-icon-field input { height: 44px; min-height: 44px; padding-left: 2.35rem !important; }
+.ef-cust-reg-foot { border-top: 1px solid var(--ef-line); padding-top: 12px; margin-top: 2px; text-align: center; }
+.ef-cust-reg-foot .ef-link { display: inline; padding: 0; font-size: inherit; }
 .ef-dialog[data-turning] .ef-dialog-body { overflow: hidden; }
 .ef-glass .ef-auth-part { gap: 10px; }
 .ef-glass-send { position: sticky; bottom: -20px; z-index: 2; margin: 0 -20px -20px !important; padding: 12px 20px 14px; display: grid; gap: 6px; border-top: 1px solid var(--ef-line); background: var(--ef-white); }

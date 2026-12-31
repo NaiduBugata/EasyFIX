@@ -325,6 +325,7 @@
 .ef-map .ef-map-views button[aria-checked="true"] { color: #ffffff; }
 
 .ef-map .ef-map-controls { position: absolute; top: 60px; right: 10px; z-index: 500; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; }
+.ef-map[data-simple] .ef-map-controls { top: 10px; }
 .ef-map .ef-map-controls[hidden] { display: none; }
 .ef-map .ef-map-controls button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--map-accent); cursor: pointer; transition: background-color 0.2s ease; }
 .ef-map .ef-map-controls button + button { border-top: 1px solid rgba(105, 65, 165, 0.16); }

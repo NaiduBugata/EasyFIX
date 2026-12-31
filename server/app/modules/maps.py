@@ -487,18 +487,42 @@ def routes(auth):
     async def reverse(lat: float = Query(ge=-90, le=90), lng: float = Query(ge=-180, le=180), u=Depends(auth)):
         await limited(u['_id'])
         prov = _provider()
-        cache_key = f'rev:{prov}:{lat:.5f},{lng:.5f}'
+        cache_key = f'rev2:{prov}:{lat:.5f},{lng:.5f}'
         cached = await cache_get(cache_key)
         if cached is not None:
             return cached
+        out = dict(address='', houseNo='', street='', landmark='', locality='', city='', district='', state='', pinCode='')
         if prov == 'google':
             rows = geocode_status(
                 await call('GET', 'https://maps.googleapis.com/maps/api/geocode/json', params={'latlng': f'{lat},{lng}', 'key': _google_key()})
             )
-            out = {'address': rows[0].get('formatted_address', '') if rows else ''}
+            if rows:
+                top = rows[0]
+                out['address'] = top.get('formatted_address', '')
+                comps = {t: c.get('long_name', '') for c in top.get('address_components', []) for t in c.get('types', [])}
+                out['houseNo'] = comps.get('street_number', '')
+                out['street'] = comps.get('route', '')
+                out['locality'] = comps.get('sublocality_level_1') or comps.get('sublocality') or comps.get('neighborhood') or ''
+                out['city'] = comps.get('locality') or comps.get('administrative_area_level_3') or ''
+                out['district'] = comps.get('administrative_area_level_2', '')
+                out['state'] = comps.get('administrative_area_level_1', '')
+                pin = comps.get('postal_code', '')
+                if pin.isdigit() and len(pin) == 6:
+                    out['pinCode'] = pin
         else:
             d = await call_nominatim('/reverse', {'lat': lat, 'lon': lng, 'format': 'jsonv2', 'zoom': 18, 'addressdetails': 1})
-            out = {'address': (d or {}).get('display_name', '') if isinstance(d, dict) and not d.get('error') else ''}
+            if isinstance(d, dict) and not d.get('error'):
+                addr = d.get('address') or {}
+                pin = str(addr.get('postcode') or '').strip()
+                out['address'] = d.get('display_name', '')
+                out['houseNo'] = str(addr.get('house_number') or '').strip()
+                out['street'] = str(addr.get('road') or addr.get('pedestrian') or addr.get('residential') or '').strip()
+                out['landmark'] = str(addr.get('amenity') or addr.get('building') or addr.get('shop') or '').strip()
+                out['locality'] = str(addr.get('neighbourhood') or addr.get('suburb') or addr.get('quarter') or addr.get('hamlet') or '').strip()
+                out['city'] = str(addr.get('city') or addr.get('town') or addr.get('village') or addr.get('municipality') or '').strip()
+                out['district'] = str(addr.get('state_district') or addr.get('county') or addr.get('city_district') or '').strip()
+                out['state'] = str(addr.get('state') or '').strip()
+                out['pinCode'] = pin if pin.isdigit() and len(pin) == 6 else ''
         await cache_set(cache_key, out, _cache_ttl())
         return out
 

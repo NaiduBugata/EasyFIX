@@ -36,6 +36,93 @@ async def active_locality(name, s=None, refusal=UNSUPPORTED):
     return loc
 
 
+async def check_address_availability(addr: dict, service_id: str = '', s=None):
+    """Validate geographical service coverage and optional service availability against MongoDB data.
+
+    Never confuses temporary worker unavailability with geographical service coverage.
+    """
+    from app.services import catalog as shop
+
+    area = (addr.get('area') or '').strip()
+    place_id = (addr.get('placeId') or '').strip()
+    loc = None
+    if area:
+        loc = await db.localities.find_one({'_id': area}, session=s)
+    if not loc and place_id:
+        loc = await db.localities.find_one({'master': place_id}, session=s)
+
+    if not loc or loc.get('active') is False or loc.get('enabled') is False:
+        return {
+            'available': False,
+            'serviceAvailable': False,
+            'area': loc['_id'] if loc else area,
+            'reason': 'locality_inactive' if loc else 'locality_unsupported',
+            'message': 'Services unavailable at this address.',
+        }
+
+    # Verify active state, district, and city hierarchy in MongoDB when linked.
+    for kind, code in (('state', loc.get('stateCode') or addr.get('stateCode')), ('district', loc.get('districtCode') or addr.get('districtCode'))):
+        if code:
+            div = await db.location_divisions.find_one({'_id': f'{kind}:{code}'}, session=s)
+            if div and (div.get('active') is False or div.get('enabled') is False or div.get('added') is False):
+                return {
+                    'available': False,
+                    'serviceAvailable': False,
+                    'area': loc['_id'],
+                    'reason': f'{kind}_inactive',
+                    'message': 'Services unavailable at this address.',
+                }
+
+    city_id = loc.get('cityId') or addr.get('cityId')
+    if city_id:
+        city_doc = await db.cities.find_one({'_id': city_id}, session=s)
+        if city_doc and (city_doc.get('active') is False or city_doc.get('enabled') is False):
+            return {
+                'available': False,
+                'serviceAvailable': False,
+                'area': loc['_id'],
+                'reason': 'city_inactive',
+                'message': 'Services unavailable at this address.',
+            }
+
+    # Check geographical coverage (coordinates/PIN code against locality outlines/radius) if provided.
+    lng, lat = addr.get('lng'), addr.get('lat')
+    point = dict(type='Point', coordinates=[lng, lat]) if lng is not None and lat is not None else None
+    pin = (addr.get('pinCode') or '').strip()
+    try:
+        await check_destination(loc, point, pin)
+    except HTTPException as exc:
+        return {
+            'available': False,
+            'serviceAvailable': False,
+            'area': loc['_id'],
+            'reason': 'outside_coverage',
+            'message': 'Services unavailable at this address.',
+            'detail': exc.detail,
+        }
+
+    if service_id:
+        try:
+            await shop.bookable(service_id, loc['_id'], s)
+        except HTTPException as exc:
+            return {
+                'available': True,
+                'serviceAvailable': False,
+                'area': loc['_id'],
+                'reason': 'service_unavailable',
+                'message': 'Selected service is unavailable at this address.',
+                'detail': exc.detail,
+            }
+
+    return {
+        'available': True,
+        'serviceAvailable': True,
+        'area': loc['_id'],
+        'reason': '',
+        'message': 'Services available at this address.',
+    }
+
+
 async def _outlines(kind, codes):
     return [x['shape'] async for x in db.location_boundaries.find({'_id': {'$in': [f'{kind}:{c}' for c in codes if c]}, 'retired': {'$ne': True}}, {'shape': 1})]
 

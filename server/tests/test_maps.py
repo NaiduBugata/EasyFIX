@@ -277,65 +277,66 @@ def main():
                     return p
 
                 mongo.easyfix_test_maps.limits.delete_many({})
-                # Customer with GPS denied: OSM map loads without Google keys, click picks point, view switcher works.
-                cp = page('cust_maps', 'CustPass!123', 'customer/Services', viewport={'width': 1280, 'height': 900}, service_workers='block')
-                open_booking(cp, 'Tap Repair', 'Brodipet')
-                cp.locator('.leaflet-container').wait_for()
-                cp.locator('.leaflet-tile-loaded').first.wait_for()
-                cp.locator('.ef-map-credit', has_text='OpenStreetMap').wait_for()
-                # Verify all three view buttons exist & switch cleanly
-                cp.get_by_role('radio', name='Normal Map').wait_for()
-                cp.get_by_role('radio', name='Satellite View').click()
-                cp.locator('.ef-map-credit', has_text='Sentinel-2').wait_for()
-                cp.get_by_role('radio', name='Street View').click()
-                cp.locator('.ef-street-view img, .ef-street-empty').first.wait_for()
-                cp.get_by_role('radio', name='Normal Map').click()
-                cp.locator('.leaflet-container').wait_for()
+                # Customer Saved Addresses simplified map picker (Normal Map only — no Satellite/Street View controls):
+                # OSM tiles load without Google keys, GPS denial handled gracefully, click picks point, drag moves pin, search fills address, responsive resize works.
+                cp = page('cust_maps', 'CustPass!123', 'customer/Addresses', viewport={'width': 1280, 'height': 900}, service_workers='block')
+                cp.get_by_role('button', name='Add Address').click()
+                ad = cp.get_by_role('dialog')
+                ad.get_by_role('button', name='Detect My Location').click()
+                ad.get_by_text('permission', exact=False).wait_for()
+                ad.locator('[name="areaSearch"]').fill('Brodipet')
+                ad.locator('.ef-addr-loc-list button', has_text='Brodipet').first.click()
+                ad.locator('.leaflet-container').wait_for()
+                ad.locator('.leaflet-tile-loaded').first.wait_for()
+                ad.locator('.ef-map-credit', has_text='OpenStreetMap').wait_for()
+                # Customer address workflow keeps only standard road map (no Satellite View or Street View)
+                assert ad.get_by_role('radio', name='Satellite View').count() == 0
+                assert ad.get_by_role('radio', name='Street View').count() == 0
 
-                cp.locator('.ef-place').get_by_role('button', name='Use current location', exact=True).click()
-                cp.get_by_text('GPS unavailable', exact=False).wait_for()
-                cp.locator('.leaflet-container').scroll_into_view_if_needed()
-                box = cp.locator('.leaflet-container').bounding_box()
+                ad.locator('.leaflet-container').scroll_into_view_if_needed()
+                box = ad.locator('.leaflet-container').bounding_box()
                 cp.mouse.click(box['x'] + box['width'] / 2 + 40, box['y'] + box['height'] / 2)
-                cp.wait_for_function("document.querySelector('[name=lat]').value !== ''")
-                lat = float(cp.locator('[name=lat]').input_value())
+                ad.get_by_text('Pinned:', exact=False).wait_for()
+                coords_before = ad.get_by_text('Pinned:', exact=False).inner_text()
+                lat = float(coords_before.split('Pinned:')[1].split(',')[0].strip())
                 assert 15 < lat < 18, lat
-                cp.get_by_label('Confirm service location').wait_for()
 
                 # Drag the pin: the coordinates follow it.
-                pin = cp.locator('.leaflet-marker-icon[title="Service"]').bounding_box()
+                pin = ad.locator('.leaflet-marker-icon[title="Pin"]').bounding_box()
                 cp.mouse.move(pin['x'] + pin['width'] / 2, pin['y'] + pin['height'] / 2)
                 cp.mouse.down()
                 cp.mouse.move(pin['x'] + 10, pin['y'] + 60, steps=8)
                 cp.mouse.up()
-                cp.wait_for_function(f"Number(document.querySelector('[name=lat]').value) < {lat}")
+                cp.wait_for_function(f"Number((document.querySelector('.ef-addr-pin-coords')?.textContent || '').split(':')[1]?.split(',')[0]) < {lat}")
 
-                # Explicit address search (no keystroke autocomplete!): pressing Search moves pin and fills address.
-                cp.get_by_label('Search address').fill('Brodipet, Guntur')
-                cp.get_by_role('button', name='Search', exact=True).click()
-                cp.wait_for_function("document.querySelector('[name=lat]').value === '16.3001' || Number(document.querySelector('[name=lat]').value) !== 0")
-                assert cp.locator('[name=address]').input_value() != ''
+                # Explicit address search (no keystroke autocomplete!): pressing Search moves pin.
+                ad.get_by_label('Search address').fill('Brodipet, Guntur')
+                ad.get_by_role('button', name='Search', exact=True).click()
+                cp.wait_for_function("(document.querySelector('.ef-addr-pin-coords')?.textContent || '').includes('16.3001')")
 
                 # Responsive: shrink the viewport, Leaflet resizes and keeps tiles covering the map.
-                before = cp.locator('.leaflet-container').bounding_box()['width']
+                before = ad.locator('.leaflet-container').bounding_box()['width']
                 cp.set_viewport_size({'width': 420, 'height': 800})
-                cp.wait_for_function(f"document.querySelector('.leaflet-container').getBoundingClientRect().width < {before}")
+                cp.wait_for_function(f"document.querySelector('.ef-dialog .leaflet-container').getBoundingClientRect().width < {before}")
                 cp.wait_for_timeout(500)
-                assert cp.evaluate("(() => { const m = document.querySelector('.leaflet-container').getBoundingClientRect(); return [...document.querySelectorAll('.leaflet-tile-loaded')].some(t => { const r = t.getBoundingClientRect(); return r.left <= m.left + m.width/2 && r.right >= m.left + m.width/2; }); })()")
+                assert cp.evaluate("(() => { const m = document.querySelector('.ef-dialog .leaflet-container').getBoundingClientRect(); return [...document.querySelectorAll('.ef-dialog .leaflet-tile-loaded')].some(t => { const r = t.getBoundingClientRect(); return r.left <= m.left + m.width/2 && r.right >= m.left + m.width/2; }); })()")
                 cp.set_viewport_size({'width': 1280, 'height': 900})
+                ad.locator('[name="houseNo"]').fill('7')
+                ad.locator('[name="street"]').fill('Brodipet Road')
+                ad.get_by_role('button', name='Save Address', exact=True).click()
+                ad.wait_for(state='hidden')
+
+                # Booking page has NO map; uses the saved pinned address to book cleanly.
+                cp.goto('http://127.0.0.1:5195/customer/Services')
+                open_booking(cp, 'Tap Repair', 'Brodipet')
+                assert cp.locator('.leaflet-container').count() == 0
+                cp.locator('.ef-place-choice label', has_text='7, Brodipet Road').click()
                 cp.locator('[name="text"]').fill('Map booking test')
-                cp.locator('[name="address"]').fill('7 Brodipet Road')
                 with cp.expect_response(lambda r: r.url.endswith('/api/book')) as booked:
-                    cp.get_by_label('Confirm service location').click()
-                    cp.locator('[aria-label="Confirm service location"]:checked').wait_for()
                     cp.get_by_role('button', name='Book service', exact=True).click()
                 assert booked.value.ok
                 cp.wait_for_url('**/customer/Bookings')
-                print('browser: OSM tiles, view switcher, click-to-pick, drag, Nominatim search, denied GPS, resize, confirmed booking')
-
-                # Customer Saved Addresses map picker
-                cp.goto('http://127.0.0.1:5195/customer/Addresses')
-                cp.locator('.leaflet-container').first.wait_for()
+                print('browser: simplified OSM map picker, click-to-pick, drag, Nominatim search, denied GPS, resize, confirmed booking without booking map')
 
                 # Customer tracking map with the professional's live position & OSRM road route.
                 d.workers.update_one({'_id': ids['LOC_P']}, {'$set': {'seen': int(time.time())}})

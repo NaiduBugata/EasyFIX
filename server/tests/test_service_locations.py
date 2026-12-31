@@ -187,8 +187,10 @@ def check(d, b64):
         login('customer1', 'CustPass!123')
         refused('book', {**booking, 'text': 'Another one'})
         refused('book', {**booking, 'text': 'Later one', 'scheduled': int(time.time()) + 86400})
-        refused('addresses', {'area': 'Madhapur', 'address': '15 Test Street'})
-        refused('addresses/' + d.saved_addresses.find_one()['_id'], {'area': 'Madhapur', 'address': '15 Test Street'})
+        saved_unsup = post('addresses', {'area': 'Madhapur', 'address': '15 Test Street'})
+        assert saved_unsup['availability']['available'] is False
+        upd_unsup = post('addresses/' + d.saved_addresses.find_one()['_id'], {'area': 'Madhapur', 'address': '15 Test Street'})
+        assert upd_unsup['availability']['available'] is False
         assert next(x for x in get('state')['jobs'] if x['_id'] == job)['status'] == 'Assigned'
         login('worker1', 'WorkerPass!123')
         post('job/' + job, {'action': 'On the way'})

@@ -12,6 +12,7 @@ import { useChoice } from "../../stores/choice";
 import { Dialog } from "../admin/ui";
 import { lazyPage } from "../../services/lazyPage";
 import PlaceDialog, { Unserved } from "./LocationDialog";
+import { SelectAddressDialog } from "../addresses/AddressFlowDialogs";
 import { Rating, titled } from "./parts";
 import { categoryOf, offeredIn, useCatalog, useFigures, useWords, unserved } from "./data";
 
@@ -54,25 +55,34 @@ export function ServicePage({ account }) {
   const [large, setLarge] = useState(false);
   const data = catalog.data;
   const item = (data?.items || []).find((x) => x._id === id);
+  const customer = account.user?.role === "customer";
+  const addresses = account.state?.addresses || [];
   useEffect(() => {
     document.title = (item ? name(item) : t("Home services")) + " | " + brand.name;
   }, [item?._id, lang]);
   if (!item) return <Frame account={account}><Missing catalog={catalog} /></Frame>;
-  if (unserved(data, place)) return <Frame account={account}><Unserved catalog={data} /></Frame>;
+  if (!customer && unserved(data, place)) return <Frame account={account}><Unserved catalog={data} /></Frame>;
   const category = categoryOf(data, item);
   const open = (area) => (data.localities || []).some((x) => x._id === area);
-  const problem = place && !offeredIn(data, item, place.area) ? "This service is not offered in your selected location." : "";
+  const problem = place && (!open(place.area) || !offeredIn(data, item, place.area)) ? "This service is not offered in your selected location." : "";
   const trades = item.professions.map((p) => said({ name: p, te: (data.professions || []).find((x) => x._id === p)?.te })).join(", ");
   const others = data.items.filter((x) => x.category === item.category && x._id !== id && offeredIn(data, x, place?.area)).slice(0, 4);
   function go(area = place?.area) {
     const missed = type === "scheduled" && !(when >= soonest());
     setLate(missed);
     if (missed) return;
+    const next = "/services/" + id + "/book";
+    if (!account.pending && !account.failed && !account.user) {
+      if (!area) return ask("book");
+      if (!open(area) || !offeredIn(data, item, area)) return;
+      return askSignIn({ next, why: SIGN_IN });
+    }
+    if (customer && addresses.length === 0) {
+      // Allow reaching BookingForm where the customer can add a valid saved address before submitting.
+      return nav(next);
+    }
     if (!area) return ask("book");
     if (!open(area) || !offeredIn(data, item, area)) return;
-    const next = "/services/" + id + "/book";
-    // Signing in happens over this page, which keeps the choices; the booking then goes on by itself.
-    if (!account.pending && !account.failed && !account.user) return askSignIn({ next, why: SIGN_IN });
     nav(next);
   }
   const mode = (value, Icon, title, text) => (
@@ -174,7 +184,18 @@ export function ServicePage({ account }) {
       <Dialog open={large} onClose={() => setLarge(false)} size="photo" title={name(item)}>
         <CatalogImage id={item.image} alt={item.alt} full />
       </Dialog>
-      <PlaceDialog open={Boolean(asking)} onClose={() => ask("")} catalog={data} onChosen={(p) => asking === "book" && go(p.area)} />
+      {customer ? (
+        <SelectAddressDialog
+          open={Boolean(asking)}
+          onClose={() => ask("")}
+          user={account.user}
+          addresses={addresses}
+          catalog={data}
+          onChosen={(addr) => asking === "book" && go(addr.area)}
+        />
+      ) : (
+        <PlaceDialog open={Boolean(asking)} onClose={() => ask("")} catalog={data} onChosen={(p) => asking === "book" && go(p.area)} />
+      )}
     </Frame>
   );
 }
@@ -209,8 +230,6 @@ export function BookStep({ account }) {
         <div className="site-empty" role="alert"><h1>{t("Your account could not be loaded. Refresh the page to try again.")}</h1></div>
       ) : !item || !user ? (
         item ? <div className="site-wait" aria-hidden="true" /> : <Missing catalog={catalog} />
-      ) : unserved(catalog.data, place) ? (
-        <Unserved catalog={catalog.data} />
       ) : (
         <div className="admin-portal site-booking">
           <Suspense fallback={<div className="site-wait" aria-hidden="true" />}>

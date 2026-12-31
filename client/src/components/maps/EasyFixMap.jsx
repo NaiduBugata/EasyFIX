@@ -119,6 +119,7 @@ export default function EasyFixMap({
   emptyText = "",
   label = "Interactive map",
   cluster = true,
+  simple = false,
   showSearch,
   searchPlaceholder = "Search address or landmark",
 }) {
@@ -268,7 +269,7 @@ export default function EasyFixMap({
   }, [cluster]);
 
   // Map imagery. Street View keeps the normal map underneath.
-  const isSat = view === "satellite";
+  const isSat = !simple && view === "satellite";
   useEffect(() => {
     if (!leafletMap) return;
     setFailure("");
@@ -685,24 +686,26 @@ export default function EasyFixMap({
         data-route={Boolean(route) || undefined}
         style={{ "--ef-map-h": typeof height === "number" ? `${height}px` : height }}
       >
-      <div className="ef-map" data-view={view}>
+      <div className="ef-map" data-view={simple ? "normal" : view} data-simple={simple || undefined}>
         <div className="ef-map-canvas" ref={canvasRef} role="region" aria-label={t(label)} />
 
-        <div className="ef-map-views" role="radiogroup" aria-label={t("Map view")} ref={viewsRef}>
-          <i style={marker} aria-hidden="true" />
-          {VIEWS.map(([k, name, Icon]) => (
-            <button key={k} type="button" role="radio" aria-checked={view === k} onClick={() => setView(k)}>
-              <Icon size={15} aria-hidden="true" /> <span>{t(name)}</span>
-            </button>
-          ))}
-          {USE_GOOGLE && view === "satellite" && (
-            <label className="ef-map-labels">
-              <input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} />{" "}{t("Labels")}
-            </label>
-          )}
-        </div>
+        {!simple && (
+          <div className="ef-map-views" role="radiogroup" aria-label={t("Map view")} ref={viewsRef}>
+            <i style={marker} aria-hidden="true" />
+            {VIEWS.map(([k, name, Icon]) => (
+              <button key={k} type="button" role="radio" aria-checked={view === k} onClick={() => setView(k)}>
+                <Icon size={15} aria-hidden="true" /> <span>{t(name)}</span>
+              </button>
+            ))}
+            {USE_GOOGLE && view === "satellite" && (
+              <label className="ef-map-labels">
+                <input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} />{" "}{t("Labels")}
+              </label>
+            )}
+          </div>
+        )}
 
-        {view === "street" && <StreetView focus={streetFocus} full={full} onFullscreen={toggleFull} onBack={() => setView("normal")} />}
+        {!simple && view === "street" && <StreetView focus={streetFocus} full={full} onFullscreen={toggleFull} onBack={() => setView("normal")} />}
 
         <div className="ef-map-controls" hidden={view === "street"}>
           <button

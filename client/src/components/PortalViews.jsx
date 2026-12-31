@@ -29,6 +29,7 @@ import MapView from "./MapView";
 import { MARKER } from "./maps/mapConfig";
 import { bookingRoute } from "./maps/useRoute";
 import { Attachments } from "./admin/AdminBookings";
+import LocalizedBookingText, { pickLocalizedText } from "./LocalizedBookingText";
 import {
   DataTable,
   DetailHeader,
@@ -101,8 +102,8 @@ function WorkBooking({ j, d, role, onClose, initialTab = "overview" }) {
                 j.scheduled ? ["Scheduled for", when(j.scheduled)] : null,
                 ["Locality", [j.area, j.city].filter(Boolean).join(", ")],
                 ["Reported problem", [j.subcategory, j.problem].filter(Boolean).join(", ")],
-                ["Description", j.text],
-                j.instructions ? ["Customer instructions", j.instructions] : null,
+                ["Description", <LocalizedBookingText key="desc" j={j} field="text" />],
+                j.instructions ? ["Customer instructions", <LocalizedBookingText key="inst" j={j} field="instructions" />] : null,
               ]}
             />
           </Section>
@@ -133,7 +134,9 @@ function WorkBooking({ j, d, role, onClose, initialTab = "overview" }) {
                   items={[
                     ["Name", j.customerName || j.contact?.name || "—"],
                     ["Mobile", (j.customerPhone || (role === "worker" && j.contact?.phone)) ? <a className="ef-link" href={"tel:" + (j.customerPhone || j.contact?.phone)}>{j.customerPhone || j.contact?.phone}</a> : "—"],
-                    ["Address", j.address || "Shared after assignment"],
+                    ["Address", [j.houseNo, j.street, j.address].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || "Shared after assignment"],
+                    j.landmark ? ["Landmark", j.landmark] : null,
+                    j.pinCode ? ["PIN code", j.pinCode] : null,
                   ]}
                 />
               ) : (
@@ -177,10 +180,13 @@ function WorkBooking({ j, d, role, onClose, initialTab = "overview" }) {
           >
             <Fields
               items={[
+                j.addressLabel || j.addressSnapshot?.label ? ["Address label", t(j.addressLabel || j.addressSnapshot?.label)] : null,
                 ["Address", [j.houseNo, j.street, j.address].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ")],
+                j.houseNo ? ["Door / House Number", j.houseNo] : null,
+                j.street ? ["Street Name", j.street] : null,
                 j.landmark ? ["Landmark", j.landmark] : null,
                 j.pinCode ? ["PIN code", j.pinCode] : null,
-                ["Locality", [j.area, j.city].filter(Boolean).join(", ")],
+                ["Locality", [j.area, j.city, j.district, j.state].filter(Boolean).join(", ")],
                 ["Coordinates", j.location?.coordinates ? j.location.coordinates.slice().reverse().map((n) => Number(n).toFixed(5)).join(", ") : "Manual address"],
               ]}
             />
@@ -413,7 +419,7 @@ function WorkJobCards({ rows, d, role, send, Job }) {
           { key: "type", label: "Type", slot: "tag", render: (j) => <Status value={bookingType(j)} tone={j.scheduled ? "info" : "neutral"} /> },
           { key: "disputed", slot: "tag", render: (j) => j.disputed && <Status value="Disputed" tone="danger" label={t("Disputed")} /> },
           { key: "stage", slot: "bar", render: (j) => role === "worker" && <JobStages j={j} /> },
-          { key: "problem", label: "Problem", slot: "text", render: (j) => j.text || [j.subcategory, j.problem].filter(Boolean).join(", ") || "No description" },
+          { key: "problem", label: "Problem", slot: "text", render: (j) => pickLocalizedText(j, i18n.language, "text") || [j.subcategory, j.problem].filter(Boolean).join(", ") || "No description" },
           { key: "area", label: "Locality", render: (j) => [j.area, j.city].filter(Boolean).join(", ") },
           { key: "time", label: "Date", render: (j) => when(j.scheduled || j.created) },
           { key: "who", label: role === "worker" ? "Customer" : "Professional", render: (j) => (role === "worker" ? j.customerName || j.contact?.name || "—" : j.workerName || j.contact?.name || "Not assigned") },

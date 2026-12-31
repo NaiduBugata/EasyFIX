@@ -1,140 +1,175 @@
-// Where the service is needed: a known address or a new one, and its exact position confirmed on the map.
+// Compact Customer Service Booking Address Selection:
+// - Header ("Service Address" left, "+ Add Address" right opening shared AddressDialog)
+// - Compact radio cards displaying label, Default badge (when applicable), single availability badge, and full formatted address
+// - Shows warning banner only when selected address/service is unavailable or validation fails (no duplicate green box)
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { House, LocateFixed, MapPin, Plus } from "lucide-react";
-import MapView from "./MapView";
-import { SORRY } from "./locations/search";
+import { Briefcase, Home, MapPin, Plus, TriangleAlert } from "lucide-react";
+import { Status } from "./admin/ui";
+import AddressDialog from "./addresses/AddressDialog";
+import { formatAddress } from "./addresses/AddressForm";
 import { api } from "../services/api";
+import { useChoice } from "../stores/choice";
 
-const FIELDS = ["address", "area", "houseNo", "street", "landmark", "pinCode", "lng", "lat"];
-const NO_GPS = "GPS unavailable. Search the address or mark the place on the map.";
-export const isMarked = (lat, lng) => ![lat, lng].some((x) => x === undefined || x === null || x === "");
+const LABEL_ICON = { Home, Work: Briefcase, Other: MapPin };
 
-/** The registered address first, then the other saved ones. */
-function known(user, addresses) {
-  const same = (x) => x.area === user.area && x.address === user.address;
-  const registered = addresses.find(same) || (user.address && user.area ? { _id: "registered", address: user.address, area: user.area, pinCode: user.pinCode } : null);
-  return [...(registered ? [{ ...registered, registered: true }] : []), ...addresses.filter((x) => x._id !== registered?._id)];
-}
-
-export default function BookingPlace({ form, user, addresses, start, exact, localities, offered, centre, serviceId, confirmed, setConfirmed, missing }) {
+export default function BookingPlace({
+  user,
+  addresses = [],
+  catalog,
+  serviceId,
+  selectedId,
+  onSelect,
+  availability,
+  onAvailabilityChange,
+}) {
   const { t } = useTranslation();
-  const { register: r, setValue, watch } = form;
-  const rows = known(user, addresses);
-  const [chosen, setChosen] = useState("new");
-  const [typed, setTyped] = useState(false);
-  const [gps, setGps] = useState("");
-  const [refused, setRefused] = useState("");
-  const [checking, setChecking] = useState(false);
-  const [lat, lng, area, address] = watch(["lat", "lng", "area", "address"]);
-  const marked = isMarked(lat, lng);
-  const place = offered.find((x) => x._id === area);
-  const reset = () => (setConfirmed(false), setRefused(""));
-  const mark = (x, y, found) => {
-    setValue("lng", x);
-    setValue("lat", y);
-    // What the Customer wrote is never replaced by what the map says.
-    if (found && !typed) setValue("address", found);
-    setGps("");
-    reset();
-  };
-  const use = (id, wanted) => {
-    const a = rows.find((x) => x._id === id);
-    setChosen(id);
-    setTyped(Boolean(a));
-    for (const k of FIELDS) setValue(k, a?.[k] ?? "");
-    if (!a) setValue("area", [wanted, user.area].find((x) => offered.some((o) => o._id === x)) || "");
-    reset();
-  };
-  // The booking starts at a known address in the locality chosen in the marketplace, or else with a new address there.
+  const { activeAddress, selectAddress } = useChoice();
+  const [addOpen, setAddOpen] = useState(false);
+  const [availVersion, setAvailVersion] = useState(0);
+
+  // Preselect currently active address, else default address, else first saved address.
   useEffect(() => {
-    const first = rows.find((x) => (start ? x.area === start : offered.some((o) => o._id === x.area)));
-    use(exact ? "new" : first?._id || "new", start);
-    if (!exact) return;
-    // The position confirmed while choosing the location; the booking still asks for the final confirmation.
-    setValue("lng", exact.point[0]);
-    setValue("lat", exact.point[1]);
-    setValue("address", exact.address || "");
-    setTyped(Boolean(exact.address));
-  }, [serviceId]);
-  function locate() {
-    setGps("");
-    const failed = () => setGps(NO_GPS);
-    if (!navigator.geolocation) return failed();
-    navigator.geolocation.getCurrentPosition(({ coords }) => mark(Number(coords.longitude.toFixed(6)), Number(coords.latitude.toFixed(6))), failed, { timeout: 15000 });
-  }
-  async function confirm(on) {
-    reset();
-    if (!on) return;
-    setChecking(true);
-    try {
-      await api.post("/locations/check", { area, serviceId, lng: Number(lng), lat: Number(lat), pinCode: watch("pinCode") || "" });
-      setConfirmed(true);
-    } catch (e) {
-      const detail = e.response?.data?.detail;
-      setRefused(typeof detail === "string" ? detail : "The location could not be checked. Try again.");
+    if (!addresses.length) {
+      if (selectedId) onSelect("");
+      return;
     }
-    setChecking(false);
-  }
-  const option = (id, Icon, title, text) => (
-    <label key={id} data-on={chosen === id ? "" : undefined}>
-      <input type="radio" name="service-address" checked={chosen === id} onChange={() => use(id)} />
-      <Icon size={18} aria-hidden="true" />
-      <span><b>{title}</b>{text && <small>{text}</small>}</span>
-    </label>
-  );
+    if (selectedId && addresses.some((a) => a._id === selectedId)) return;
+    const sessionId = activeAddress?.userId === user?._id ? activeAddress?.addressId : null;
+    const preferred =
+      (sessionId && addresses.find((a) => a._id === sessionId)) ||
+      addresses.find((a) => a.isDefault) ||
+      addresses[0];
+    if (preferred) onSelect(preferred._id);
+  }, [addresses, selectedId, activeAddress, user?._id]);
+
+  // Revalidate service availability from backend whenever selected address or service changes.
+  useEffect(() => {
+    if (!selectedId || !serviceId) {
+      onAvailabilityChange(null);
+      return;
+    }
+    let live = true;
+    onAvailabilityChange({ checking: true, available: false, serviceAvailable: false, message: "" });
+    api
+      .post("/locations/availability", { addressId: selectedId, serviceId })
+      .then((res) => {
+        if (live) onAvailabilityChange({ checking: false, ...res });
+      })
+      .catch(() => {
+        if (live) {
+          onAvailabilityChange({
+            checking: false,
+            available: false,
+            serviceAvailable: false,
+            error: true,
+            message: "Unable to verify service availability right now. Please try again.",
+          });
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [selectedId, serviceId, availVersion]);
+
+  const selectedAddr = addresses.find((a) => a._id === selectedId) || null;
+  const showWarning = Boolean(selectedAddr && availability && !availability.checking && !availability.serviceAvailable);
+
   return (
-    <div className="ef-place">
-      <fieldset className="ef-place-choice">
-        <legend>{t("Where is the service needed?")}</legend>
-        {rows.map((a) => option(a._id, a.registered ? House : MapPin, a.registered ? t("Registered address") : a.address, a.registered ? `${a.address}, ${a.area}` : a.area))}
-        {option("new", Plus, t("Add a new address"))}
-      </fieldset>
-      <div className="ef-form-grid">
-        <label className="ef-label">
-          <span>{t("Locality")} <span className="ef-req">*</span></span>
-          <select required aria-label={t("Booking Locality")} value={area || ""} onChange={(e) => (setValue("area", e.target.value), reset())}>
-            <option value="">{t("Choose a locality")}</option>
-            {area && !place && <option value={area}>{area}</option>}
-            {offered.map((x) => <option key={x._id} value={x._id}>{x.name || x._id}</option>)}
-          </select>
-        </label>
-        <label className="ef-label">
-          <span>{t("Landmark (optional)")}</span>
-          <input maxLength={200} {...r("landmark")} />
-        </label>
-        <label className="ef-label ef-span">
-          <span>{t("Complete address")} <span className="ef-req">*</span></span>
-          <input required minLength={4} maxLength={300} placeholder={t("House number, street and landmark")} {...r("address", { onChange: () => setTyped(true) })} />
-        </label>
+    <div className="ef-book-addr">
+      <div className="ef-book-addr-head">
+        <h3>
+          {t("Service Address")} <span className="ef-req" aria-hidden="true">*</span>
+        </h3>
+        <button type="button" className="ef-btn ef-btn-secondary ef-btn-xs" onClick={() => setAddOpen(true)}>
+          <Plus size={14} aria-hidden="true" /> {t("Add Address")}
+        </button>
       </div>
-      {area && !place && <p className="ef-note" data-tone="danger" role="alert">{t(localities.some((x) => x._id === area) ? "This service is not offered in your selected location." : SORRY)}</p>}
-      {["houseNo", "street", "pinCode", "lat", "lng"].map((k) => <input key={k} type="hidden" {...r(k)} />)}
-      <div className="ef-place-map">
-        <div className="ef-place-head">
-          <span>
-            <b>{t("Exact service location")} <span className="ef-req">*</span></b>
-            <small>{t(marked ? "Drag the pin or click the map to adjust it." : "Search the address, use your current location or click the map.")}</small>
-          </span>
-          <button type="button" className="ef-btn ef-btn-secondary ef-btn-sm" onClick={locate}><LocateFixed size={15} aria-hidden="true" /> {t("Use current location")}</button>
+
+      {!addresses.length ? (
+        <div className="ef-addr-empty" role="status">
+          <MapPin size={20} aria-hidden="true" />
+          <div>
+            <b>{t("No saved addresses yet.")}</b>
+            <p className="ef-muted">{t("Please add a valid service address before booking this service.")}</p>
+          </div>
+          <button type="button" className="ef-btn ef-btn-primary ef-btn-xs" onClick={() => setAddOpen(true)}>
+            <Plus size={14} aria-hidden="true" /> {t("Add Address")}
+          </button>
         </div>
-        {gps && <p className="ef-note" data-tone="warning" role="alert">{t(gps)}</p>}
-        <MapView center={marked ? [lng, lat] : place?.location?.coordinates || centre} centerLabel={marked ? "Service" : null} height={380} pick={mark} label="Service booking location picker" />
-        {marked && (
-          <label className="ef-check">
-            <input type="checkbox" checked={confirmed} disabled={checking || !place} onChange={(e) => confirm(e.target.checked)} aria-label={t("Confirm service location")} />
-            <span>{t("I confirm the pin marks the exact service location")}</span>
-          </label>
-        )}
-        {refused && <p className="ef-note" data-tone="danger" role="alert">{t(refused)}</p>}
-        {missing && !confirmed && !refused && <p className="ef-note" data-tone="danger" role="alert">{t(marked ? "Confirm that the pin marks the service location." : "Mark the exact service location on the map.")}</p>}
-      </div>
-      {address && (
-        <label className="ef-check">
-          <input type="checkbox" {...r("saveAddress")} />
-          <span>{t("Save this address and position for future bookings")}</span>
-        </label>
+      ) : (
+        <>
+          <fieldset className="ef-place-choice ef-book-addr-cards" aria-label={t("Service Address")}>
+            {addresses.map((addr) => {
+              const Icon = LABEL_ICON[addr.label] || MapPin;
+              const chosen = selectedId === addr._id;
+              const addrOk = chosen && availability && !availability.checking
+                ? Boolean(availability.serviceAvailable)
+                : (addr.availability ? addr.availability.available : true);
+              const statusLabel = chosen && availability?.checking
+                ? "Checking…"
+                : addrOk
+                  ? "Available"
+                  : "Unavailable";
+              const fullText = formatAddress(addr);
+              return (
+                <label key={addr._id} data-on={chosen ? "" : undefined}>
+                  <input
+                    type="radio"
+                    name="service-address"
+                    checked={chosen}
+                    onChange={() => {
+                      onSelect(addr._id);
+                      selectAddress(user?._id, addr, catalog);
+                    }}
+                  />
+                  <span className="ef-book-addr-radio" aria-hidden="true" />
+                  <span className="ef-book-addr-card">
+                    <span className="ef-book-addr-card-top">
+                      <Icon size={14} aria-hidden="true" />
+                      <b>{t(addr.label || "Home")}</b>
+                      {addr.isDefault && <Status value="Default" tone="info" label={t("Default")} />}
+                      <Status
+                        value={statusLabel}
+                        tone={chosen && availability?.checking ? "neutral" : addrOk ? "success" : "danger"}
+                        label={t(statusLabel)}
+                      />
+                    </span>
+                    <small className="ef-book-addr-text" title={fullText}>
+                      {fullText}
+                    </small>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+
+          {showWarning && (
+            <div className="ef-addr-avail" data-tone="danger" role="status">
+              <TriangleAlert size={15} aria-hidden="true" />
+              <span>{t(availability.message)}</span>
+              {availability.error && (
+                <button type="button" className="ef-link ml-auto" onClick={() => setAvailVersion((v) => v + 1)}>
+                  {t("Retry")}
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
+
+      <AddressDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        catalog={catalog}
+        onSaved={(saved) => {
+          if (saved?._id) {
+            onSelect(saved._id);
+            selectAddress(user?._id, saved, catalog);
+            setAvailVersion((v) => v + 1);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -789,9 +789,11 @@ export function Dialog({ open, onClose, title, subtitle, header, children, foote
       <div className="ef-dialog" data-size={size} role="dialog" aria-modal={!beside} aria-label={label ? t(label) : typeof title === "string" ? t(title) : undefined} ref={panel}>
         <div className="ef-dialog-head">
           {header || <DetailHeader icon={icon} eyebrow={eyebrow} title={title} meta={[subtitle]} />}
-          <button type="button" className="ef-icon-btn ef-dialog-close" aria-label={t("Close")} onClick={() => onClose?.()}>
-            <X size={18} />
-          </button>
+          {onClose && (
+            <button type="button" className="ef-icon-btn ef-dialog-close" aria-label={t("Close")} onClick={() => onClose?.()}>
+              <X size={18} />
+            </button>
+          )}
         </div>
         <div className="ef-dialog-body">{children}</div>
         {footer && <div className="ef-dialog-foot">{footer}</div>}

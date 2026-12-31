@@ -6,7 +6,7 @@ export default function Field({ label, required, error, hint, span, children }) 
   return (
     <div className={"ef-field-box" + (span ? " ef-span" : "")} data-invalid={error ? "" : undefined}>
       <label className="ef-label">
-        <span>
+        <span className="ef-label-row">
           {t(label)} {required && <span className="ef-req" aria-hidden="true">*</span>}
         </span>
         {children}

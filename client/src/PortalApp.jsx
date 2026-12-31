@@ -328,7 +328,9 @@ function Job({ j, role }) {
         items={[
           ["Category & problem", [j.subcategory, j.problem].filter(Boolean).join(", ") || "—"],
           ["Description", j.text || "—"],
-          ["Address", j.address || "—"],
+          ["Address", [j.houseNo, j.street, j.address].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || "—"],
+          j.landmark ? ["Landmark", j.landmark] : null,
+          j.pinCode ? ["PIN code", j.pinCode] : null,
           j.instructions ? ["Customer instructions", j.instructions] : null,
         ]}
       />
@@ -915,7 +917,7 @@ function Shell({ data: d, catalog, inside }) {
             />}
             {role === "worker" && page === "Jobs" && <WorkerJobs d={d} send={send} Job={Job} onAccepted={openAtMap} />}
             {role === "worker" && page === "Help" && <WorkerHelp d={d} catalog={catalog} send={send} />}
-            {page === "Profile" && (role === "worker" ? <WorkerProfile d={d} catalog={catalog} send={send} Mobile={VerifyMobile} /> : <CustomerProfile d={d} send={send} Mobile={VerifyMobile} />)}
+            {page === "Profile" && (role === "worker" ? <WorkerProfile d={d} catalog={catalog} send={send} Mobile={VerifyMobile} /> : <CustomerProfile d={d} catalog={catalog} send={send} Mobile={VerifyMobile} />)}
             {!adminPage && page === "Audit" && (
               <Section title="Audit trail" count={d.audit.length}>
                 <DataTable

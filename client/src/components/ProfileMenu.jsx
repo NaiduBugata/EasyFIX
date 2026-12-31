@@ -28,16 +28,45 @@ const CUSTOMER_LINKS = [
 function Preferences() {
   const { t } = useTranslation();
   const { lang, setLanguage, theme, setTheme } = usePreferencesStore();
-  const row = (Icon, label, value, set, options) => (
-    <div className="ef-pref-row" role="group" aria-label={t(label)}>
-      <Icon size={16} aria-hidden="true" /> <span>{t(label)}</span>
-      {options.map(([code, name]) => <button key={code} type="button" lang={code.startsWith("te") ? code : undefined} aria-pressed={value === code} className={"ef-sub-pill" + (value === code ? " is-active" : "")} onClick={() => set(code)}>{t(name)}</button>)}
-    </div>
-  );
   return (
     <>
-      {row(Languages, "Language", lang, setLanguage, LANGUAGES)}
-      {row(Palette, "Theme", theme, setTheme, [["light", "Light"], ["dark", "Dark"]])}
+      <div className="ef-pref-row">
+        <span className="ef-pref-label">
+          <Languages size={16} aria-hidden="true" />
+          <span>{t("Language")}</span>
+        </span>
+        <select
+          className="ef-pref-select"
+          aria-label={t("Language")}
+          value={lang}
+          onChange={(e) => setLanguage(e.target.value)}
+        >
+          {LANGUAGES.map(([code, name]) => (
+            <option key={code} value={code} lang={code.startsWith("te") ? code : undefined}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="ef-pref-row" role="group" aria-label={t("Theme")}>
+        <span className="ef-pref-label">
+          <Palette size={16} aria-hidden="true" />
+          <span>{t("Theme")}</span>
+        </span>
+        <div className="ef-pref-pills">
+          {[["light", "Light"], ["dark", "Dark"]].map(([code, name]) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={theme === code}
+              className={"ef-sub-pill" + (theme === code ? " is-active" : "")}
+              onClick={() => setTheme(code)}
+            >
+              {t(name)}
+            </button>
+          ))}
+        </div>
+      </div>
     </>
   );
 }

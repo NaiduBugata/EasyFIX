@@ -55,7 +55,7 @@ class Account(BaseModel):
     pinCode:str=Field(default='',pattern=r'^$|^[1-9][0-9]{5}$')
     state:str=Field(default='',max_length=80)
     district:str=Field(default='',max_length=80)
-    phone:Phone
+    phone:OptionalPhone=''
     password:str=Field(default='',max_length=128)
     confirmPassword:str=Field(default='',max_length=128)
     experience:str=Field(default="",max_length=300)
@@ -116,9 +116,11 @@ class Availability(BaseModel):
     def point(self):return dict(type='Point',coordinates=[self.lng,self.lat]) if self.lng is not None and self.lat is not None else None
 class Booking(BaseModel):
     requestId:str=Field(default='',pattern=r'^$|^[a-zA-Z0-9_-]{16,80}$')
+    addressId:str=Field(default='',max_length=60)
+    phone:OptionalPhone=''
     problem:str=Field(default="",max_length=300)
     subcategory:str=Field(default="",max_length=100)
-    area:str
+    area:str=Field(default="",max_length=120)
     city:str=Field(default="",max_length=100)
     houseNo:str=Field(default="",max_length=80)
     street:str=Field(default="",max_length=200)
@@ -128,22 +130,37 @@ class Booking(BaseModel):
     service:str=Field(default='',max_length=100)
     fee:int|None=None  # the price the customer was shown
     address:str=Field(default="",max_length=500)
-    text:str=Field(min_length=2,max_length=500)
-    instructions:str=Field(default="",max_length=500)
+    text:str=Field(min_length=1,max_length=15000)
+    textLang:str=Field(default="",max_length=16)
+    instructions:str=Field(default="",max_length=15000)
+    instructionsLang:str=Field(default="",max_length=16)
     photos:list[str]=Field(default_factory=list,max_length=5)
     scheduled:int=0
     saveAddress:bool=False  # keep the confirmed address and position for later bookings
     lng:float|None=Field(default=None,ge=-180,le=180,allow_inf_nan=False)
     lat:float|None=Field(default=None,ge=-90,le=90,allow_inf_nan=False)
 
+    @field_validator('text')
+    @classmethod
+    def check_description_words(cls, v: str) -> str:
+        clean = (v or '').strip()
+        if not clean:
+            raise ValueError('Please describe your issue.')
+        if len(clean.split()) > 500:
+            raise ValueError('Issue description must be 500 words or fewer.')
+        return clean
+
     @model_validator(mode='after')
     def validate_booking_location(self):
         if (self.lng is None) != (self.lat is None):
             raise ValueError('Both latitude and longitude are required when setting location coordinates.')
-        parts=[self.houseNo.strip(),self.street.strip(),self.landmark.strip(),self.pinCode.strip()]
-        combined=', '.join(p for p in parts if p)
-        if len(self.address.strip())<4 and len(combined)<4:
-            raise ValueError('Provide a valid service address (or house/flat number and street).')
+        if not self.addressId.strip():
+            if not self.area.strip():
+                raise ValueError('Provide a valid service locality or select a saved address.')
+            parts=[self.houseNo.strip(),self.street.strip(),self.landmark.strip(),self.pinCode.strip()]
+            combined=', '.join(p for p in parts if p)
+            if len(self.address.strip())<4 and len(combined)<4:
+                raise ValueError('Provide a valid service address (or house/flat number and street).')
         return self
 
     def point(self):
